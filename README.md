@@ -44,6 +44,12 @@ Có sẵn **tự cập nhật**: khi có bản mới trên Releases, app hiện 
 
 ---
 
+## Minh bạch
+
+- **Toàn bộ mã nguồn công khai** tại repo này; bản trong [Releases](../../releases/latest) chính là mã chạy, không khác.
+- **Không có cửa hậu (backdoor)** — mọi việc app làm đều nằm trong mã, ai cũng đọc và kiểm chứng được.
+- Bạn có thể đối chiếu từng dòng để tự xác nhận: app **chỉ đọc Viber tại máy**, không gửi dữ liệu đi đâu, trừ email nhắc **khi bạn tự bật**.
+
 ## Phiên bản
 
 File `phien-ban.json` ở nhánh chính là "mốc phiên bản" để app biết có bản mới; bản tải thật nằm trong Releases.

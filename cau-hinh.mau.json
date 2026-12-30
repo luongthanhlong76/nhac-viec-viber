@@ -1,0 +1,9 @@
+{
+  "_chu_thich": "Copy file này thành cau-hinh.json rồi sửa. Hoặc để bộ Cài đặt tự tạo.",
+  "handle": "",
+  "_handle": "Tên tài khoản Viber của bạn (dùng khi @tag). Để trống = tự dò.",
+  "ten_goi": ["Tên của bạn", "biệt danh"],
+  "_ten_goi": "Cách mọi người hay gọi tên bạn trong Viber. Bỏ trống nếu chủ yếu bị @tag.",
+  "so_ngay": 14,
+  "diem_toi_thieu": 6
+}

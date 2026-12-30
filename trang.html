@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Việc cần làm — Viber</title>
+<style>
+  :root {
+    --bg: oklch(98% 0.008 95);
+    --surface: oklch(100% 0 0);
+    --ink: oklch(24% 0.02 260);
+    --muted: oklch(52% 0.02 260);
+    --line: oklch(90% 0.01 260);
+    --cao: oklch(58% 0.19 25);
+    --vua: oklch(68% 0.15 75);
+    --thap: oklch(62% 0.08 240);
+    --accent: oklch(55% 0.13 260);
+    --radius: 14px;
+    --space: clamp(1rem, 0.6rem + 1.5vw, 2rem);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    padding: var(--space); border-bottom: 1px solid var(--line);
+    background: var(--surface); position: sticky; top: 0; z-index: 5;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { margin: 0 0 .15em; font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem); letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: .9rem; margin: 0; }
+  .tiles { display: flex; gap: .75rem; margin-top: 1rem; flex-wrap: wrap; }
+  .tile {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: .6rem 1rem; min-width: 92px;
+  }
+  .tile b { display: block; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile.cao b { color: var(--cao); }
+  .tile span { font-size: .78rem; color: var(--muted); }
+  .controls { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+  .controls select, .controls label {
+    font: inherit; font-size: .88rem; padding: .35rem .6rem;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink);
+  }
+  .controls label { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
+  main { padding: var(--space); }
+  .viec {
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 4px solid var(--line); border-radius: var(--radius);
+    padding: 1rem 1.1rem; margin-bottom: .8rem; transition: box-shadow .2s, transform .2s;
+  }
+  .viec:hover { box-shadow: 0 6px 24px -12px oklch(40% 0.03 260 / .35); transform: translateY(-1px); }
+  .viec.cao { border-left-color: var(--cao); }
+  .viec.vua { border-left-color: var(--vua); }
+  .viec.thap { border-left-color: var(--thap); }
+  .viec.xong, .viec.bo { opacity: .5; }
+  .viec.xong .txt { text-decoration: line-through; }
+  .top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+  .txt { font-weight: 600; font-size: 1.05rem; margin: 0; }
+  .badge {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: .2rem .5rem; border-radius: 999px; white-space: nowrap; color: var(--surface);
+  }
+  .badge.cao { background: var(--cao); } .badge.vua { background: var(--vua); } .badge.thap { background: var(--thap); }
+  .meta { color: var(--muted); font-size: .84rem; margin: .5rem 0 0; display: flex; gap: .4rem 1rem; flex-wrap: wrap; }
+  .meta .han { color: var(--cao); font-weight: 600; }
+  .goc { font-size: .82rem; color: var(--muted); margin: .55rem 0 0; padding: .5rem .7rem;
+         background: var(--bg); border-radius: 9px; border: 1px solid var(--line); }
+  .act { display: flex; gap: .5rem; margin-top: .75rem; }
+  .act button {
+    font: inherit; font-size: .82rem; cursor: pointer; padding: .35rem .8rem;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    transition: background .15s, border-color .15s;
+  }
+  .act button:hover { border-color: var(--accent); }
+  .act button.xong:hover { background: oklch(62% 0.14 150); color: #fff; border-color: transparent; }
+  .act button.bo:hover { background: var(--muted); color: #fff; border-color: transparent; }
+  .trong { text-align: center; color: var(--muted); padding: 3rem 1rem; }
+  .head-right { margin-left: auto; display: flex; gap: .5rem; flex-wrap: wrap; }
+  .cfg-toggle { font: inherit; font-size: .88rem; padding: .35rem .7rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); }
+  .cfg-toggle:hover { border-color: var(--accent); }
+  #f-tim { font: inherit; font-size: .88rem; padding: .35rem .7rem; min-width: 230px; flex: 1 1 230px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); }
+  #f-tim:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: var(--space); margin: var(--space) auto 0; }
+  .panel h2 { margin: 0 0 .6rem; font-size: 1.25rem; }
+  .panel h3 { margin: 1.2rem 0 .5rem; font-size: 1rem; }
+  .panel .muted { color: var(--muted); font-weight: 400; font-size: .8rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; }
+  .fld { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
+  .fld span { color: var(--muted); } .fld small { color: var(--muted); }
+  .fld input { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--bg); color: var(--ink); }
+  .fld input:focus, .panel input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chk { display: inline-flex; gap: .45rem; align-items: center; font-size: .9rem; margin: .5rem 0; cursor: pointer; }
+  .hint { font-size: .82rem; color: var(--muted); }
+  .act button.viber:hover { background: oklch(55% 0.18 300); color: #fff; border-color: transparent; }
+  .overlay { position: fixed; inset: 0; z-index: 50; background: oklch(0% 0 0 / .45);
+    display: flex; align-items: flex-start; justify-content: center; padding: 4vh 1rem; overflow-y: auto; }
+  .overlay[hidden] { display: none; }
+  .panel.modal { margin: 0; width: min(760px, 100%); max-height: 92vh; overflow-y: auto;
+    position: relative; box-shadow: 0 20px 60px oklch(0% 0 0 / .4); }
+  .x-dong { position: absolute; top: .7rem; right: .7rem; width: 2rem; height: 2rem; line-height: 1;
+    font: inherit; font-size: 1.05rem; cursor: pointer; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .x-dong:hover { border-color: var(--accent); }
+  /* Popup báo có bản mới */
+  .capnhat { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 60; width: min(360px, calc(100% - 2rem));
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 16px 50px oklch(0% 0 0 / .45); padding: 1rem 1.1rem;
+    animation: capnhat-vao .35s cubic-bezier(.16,1,.3,1); }
+  .capnhat[hidden] { display: none; }
+  @keyframes capnhat-vao { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .capnhat h3 { margin: 0 0 .35rem; font-size: 1rem; display: flex; align-items: center; gap: .45rem; }
+  .capnhat p { margin: .15rem 0; font-size: .86rem; color: var(--muted); }
+  .capnhat .ver { color: var(--ink); font-weight: 600; }
+  .capnhat .hang { display: flex; gap: .55rem; margin-top: .8rem; }
+  .capnhat button { font: inherit; padding: .5rem .8rem; border-radius: 9px; cursor: pointer; border: 1px solid var(--line); }
+  .capnhat .chinh { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  .capnhat .chinh:hover { filter: brightness(1.08); }
+  .capnhat .chinh:disabled { opacity: .6; cursor: default; }
+  .capnhat .phu { background: var(--bg); color: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Việc cần làm</h1>
+  <p class="sub">Bóc từ tin nhắn Viber bằng AI · chỉ chạy trên máy anh</p>
+  <div class="tiles">
+    <div class="tile cao"><b id="d-cao">–</b><span>Việc gấp chưa làm</span></div>
+    <div class="tile"><b id="d-tuan">–</b><span>Việc 7 ngày qua</span></div>
+    <div class="tile"><b id="d-mo">–</b><span>Cần làm</span></div>
+  </div>
+  <div class="controls">
+    <input id="f-tim" type="search" placeholder="🔎 Tìm người gửi / nội dung…" autocomplete="off">
+    <select id="f-ngay">
+      <option value="14">14 ngày gần đây</option>
+      <option value="7">7 ngày gần đây</option>
+      <option value="30">30 ngày</option>
+      <option value="0">Tất cả</option>
+    </select>
+    <select id="f-khan">
+      <option value="">Mọi độ khẩn</option>
+      <option value="cao">Chỉ khẩn</option>
+      <option value="vua">Chỉ vừa</option>
+      <option value="thap">Chỉ thấp</option>
+    </select>
+    <label><input type="checkbox" id="f-xong"> Hiện cả việc đã xong/bỏ</label>
+    <span class="head-right">
+      <button id="xong-tat-ca" class="cfg-toggle">✓✓ Tất cả đã xong</button>
+      <button id="mo-cauhinh" class="cfg-toggle">⚙ Cấu hình</button>
+    </span>
+  </div>
+</div></header>
+<div id="capnhat" class="capnhat" hidden>
+  <h3>🎉 Có bản mới!</h3>
+  <p>Phiên bản <span class="ver" id="cn-moi">—</span> đã sẵn sàng (máy đang dùng <span id="cn-may">—</span>).</p>
+  <p id="cn-ghichu"></p>
+  <p id="cn-trangthai" hidden></p>
+  <div class="hang">
+    <button class="chinh" id="cn-capnhat">⬇️ Cập nhật ngay</button>
+    <button class="phu" id="cn-desau">Để sau</button>
+  </div>
+</div>
+
+<div id="cfg-overlay" class="overlay" hidden>
+<section id="cauhinh" class="panel modal" role="dialog" aria-modal="true" aria-label="Cấu hình">
+  <button id="dong-cauhinh" class="x-dong" aria-label="Đóng">✕</button>
+  <h2>Cấu hình</h2>
+  <div class="grid">
+    <label class="fld"><span>Tên mọi người hay gọi bạn <small>(cách nhau dấu phẩy)</small></span>
+      <input id="c-ten" placeholder="vd: Long, sếp Long"></label>
+    <label class="fld"><span>Tài khoản Viber (@tag) <small>(để trống = tự dò)</small></span>
+      <input id="c-handle" placeholder="tự dò"></label>
+    <label class="fld"><span>Quét bao nhiêu ngày gần đây</span>
+      <input id="c-ngay" type="number" min="1" value="14"></label>
+    <label class="fld"><span>Ngưỡng lọc <small>(càng thấp càng bắt nhiều việc)</small></span>
+      <input id="c-diem" type="number" min="1" value="6"></label>
+    <label class="fld"><span>Quét lại định kỳ <small>(giây — dự phòng; tin mới vẫn hiện ngay khi Viber đổi)</small></span>
+      <input id="c-quet" type="number" min="15" value="120"></label>
+    <label class="fld"><span>Làm mới trang mỗi <small>(giây)</small></span>
+      <input id="c-web" type="number" min="5" value="20"></label>
+  </div>
+
+  <h3>Gửi email khi có việc mới <small class="muted">(tuỳ chọn — gửi qua NobleX Notify; nội dung việc sẽ rời máy)</small></h3>
+  <label class="chk"><input type="checkbox" id="c-mail-bat"> Bật gửi email</label>
+  <div class="grid">
+    <label class="fld"><span>Email nhận</span><input id="c-nhan" placeholder="sep@congty.vn"></label>
+    <label class="chk"><input type="checkbox" id="c-chikhan"> Chỉ gửi việc KHẨN</label>
+  </div>
+  <p class="hint" id="c-mk-trangthai"></p>
+  <div class="act">
+    <button id="c-luu" class="xong">💾 Lưu cấu hình</button>
+    <button id="c-thu">✉ Gửi mail thử</button>
+    <span id="c-bao" class="hint"></span>
+  </div>
+</section>
+</div>
+<main class="wrap"><div id="ds"></div></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => (s||"").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+let daBiet = null;   // Set token việc ĐANG MỞ đã biết; null = lần nạp đầu (chưa báo)
+let kyTruoc = "";    // chữ ký dữ liệu → chỉ vẽ lại khi có thay đổi (tránh giật)
+
+async function tai(nenLai = false) {
+  const ngay = $("#f-ngay").value, khan = $("#f-khan").value, xong = $("#f-xong").checked ? 1 : 0;
+  let viec, dem;
+  try {
+    const r = await fetch(`/api/viec?ngay=${ngay}&khan=${khan}&xong=${xong}`);
+    ({ viec, dem } = await r.json());
+  } catch (_) { return; }  // mất kết nối tạm → bỏ qua vòng này
+  $("#d-cao").textContent = dem.cao_mo; $("#d-tuan").textContent = dem.tuan;
+  $("#d-mo").textContent = dem.mo;
+  caoHienTai = dem.cao_mo; capNhatTieuDe();
+
+  // Phát hiện việc MỚI (đang mở) để đẩy thông báo
+  const moTokens = new Set(viec.filter(v => v.trang_thai === "mo").map(v => v.token));
+  if (daBiet !== null && !nenLai) {
+    const moi = [...moTokens].filter(t => !daBiet.has(t));
+    if (moi.length) thongBao(moi.length);
+  }
+  daBiet = moTokens;
+
+  // Lọc theo từ khoá (người gửi / nội dung / việc / nhóm) — ngay tại trình duyệt
+  const tim = ($("#f-tim").value || "").trim().toLowerCase();
+  const hienThi = tim
+    ? viec.filter(v => [v.nguoi_nho, v.noi_dung, v.viec, v.ten_chat]
+        .some(x => (x || "").toLowerCase().includes(tim)))
+    : viec;
+
+  const ky = JSON.stringify(hienThi.map(v => [v.token, v.trang_thai, v.thoi_gian])) + "|" + JSON.stringify(dem) + "|" + tim;
+  if (ky === kyTruoc) return;   // không đổi → khỏi vẽ lại
+  kyTruoc = ky;
+
+  const ds = $("#ds");
+  if (!hienThi.length) {
+    ds.innerHTML = tim
+      ? `<p class="trong">Không có việc nào khớp “${esc(tim)}” 🔎</p>`
+      : '<p class="trong">Không có việc nào khớp bộ lọc 🎉</p>';
+    return;
+  }
+  ds.innerHTML = hienThi.map(v => `
+    <article class="viec ${v.do_khan} ${v.trang_thai}" data-token="${v.token}">
+      <div class="top">
+        <p class="txt">${esc(v.viec)}</p>
+        <span class="badge ${v.do_khan}">${v.do_khan}</span>
+      </div>
+      <p class="meta">
+        <span>👤 ${esc(v.nguoi_nho)}</span>
+        <span>💬 ${esc(v.ten_chat)}</span>
+        <span>🕒 ${esc(v.thoi_gian)}</span>
+        ${v.han ? `<span class="han">⏰ ${esc(v.han)}</span>` : ""}
+      </p>
+      <p class="goc">“${esc(v.noi_dung)}”</p>
+      <div class="act">
+        <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">📲 Mở Viber</button>
+        <button class="xong" data-tt="xong">✓ Xong</button>
+        <button class="bo" data-tt="bo">Bỏ qua</button>
+        ${v.trang_thai !== 'mo' ? '<button data-tt="mo">↺ Mở lại</button>' : ''}
+      </div>
+    </article>`).join("");
+}
+
+$("#ds").addEventListener("click", async e => {
+  const vb = e.target.closest("button.viber");
+  if (vb) { moViber(vb, vb.dataset.chat, vb.dataset.loai, vb.dataset.sdt); return; }
+  const b = e.target.closest("button[data-tt]"); if (!b) return;
+  const token = b.closest(".viec").dataset.token;
+  await fetch("/api/trangthai", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ token: token, trang_thai: b.dataset.tt }) });
+  tai();
+});
+
+// Đánh dấu TẤT CẢ việc đang hiển thị (đang mở) là đã xong.
+$("#xong-tat-ca").addEventListener("click", async () => {
+  const tokens = [...document.querySelectorAll(".viec.mo")].map(c => c.dataset.token);
+  if (!tokens.length) { alert("Không có việc đang mở nào trong danh sách."); return; }
+  if (!confirm(`Đánh dấu ${tokens.length} việc đang hiển thị là ĐÃ XONG?`)) return;
+  await fetch("/api/xong-tat-ca", { method: "POST",
+    headers: {"Content-Type":"application/json"}, body: JSON.stringify({ tokens, trang_thai: "xong" }) });
+  tai(true);
+});
+
+// Viber không mở thẳng nhóm riêng theo id → chép tên nhóm + mở Viber để dán vào ô tìm.
+async function moViber(btn, ten, loai, sdt) {
+  const cu = btn.textContent;
+  const bao = (t) => { btn.textContent = t; setTimeout(() => btn.textContent = cu, 2600); };
+  // Chat 1-1 có số điện thoại → mở ĐÚNG người, không lỗi "Request unavailable"
+  if (loai === "direct" && sdt) {
+    location.href = `viber://chat?number=${encodeURIComponent(sdt)}`;
+    bao("📲 Đang mở Viber…");
+    return;
+  }
+  // Nhóm (không mở trực tiếp bằng link được): chép tên để dán vào ô tìm của Viber
+  try { await navigator.clipboard.writeText(ten || ""); } catch (_) {}
+  bao("✓ Đã chép tên nhóm — mở Viber, dán vào ô tìm");
+}
+
+// ---- Tiêu đề tab: luôn hiện số việc KHẨN đang mở ----
+let caoHienTai = 0;
+let nhayHen = null;   // bộ đếm nhấp nháy tiêu đề đang chạy
+function capNhatTieuDe() {
+  document.title = (caoHienTai > 0 ? `🔴 ${caoHienTai} khẩn · ` : "") + "Việc cần làm";
+}
+
+// ---- Tiếng "ting" (WebAudio, không cần file) ----
+let _ac = null;
+function _moAmThanh() {
+  try {
+    if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (_ac.state === "suspended") _ac.resume();
+  } catch (_) {}
+}
+function keu() {
+  _moAmThanh();
+  if (!_ac) return;
+  try {
+    const t = _ac.currentTime;
+    for (const [f, d] of [[880, 0], [1320, 0.12]]) {   // hai nốt ting-ting
+      const o = _ac.createOscillator(), g = _ac.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      o.connect(g); g.connect(_ac.destination);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35);
+      o.start(t + d); o.stop(t + d + 0.37);
+    }
+  } catch (_) {}
+}
+
+// ---- Nhấp nháy tiêu đề đến khi người dùng quay lại tab ----
+function nhapNhayTieuDe(n) {
+  clearInterval(nhayHen);
+  let hien = true;
+  nhayHen = setInterval(() => {
+    document.title = hien ? `🔔 ${n} việc mới!` : "▶▶▶ Việc mới";
+    hien = !hien;
+  }, 700);
+}
+function thoiNhapNhay() { clearInterval(nhayHen); nhayHen = null; capNhatTieuDe(); }
+
+// ---- Thông báo việc mới: popup (nếu được phép) + tiếng + nhấp nháy tiêu đề ----
+function thongBao(n) {
+  keu();
+  if (document.hidden) nhapNhayTieuDe(n);   // chỉ nháy khi tab không hiện
+  if (window.Notification && Notification.permission === "granted") {
+    try {
+      const noti = new Notification("🔔 Việc mới từ Viber", {
+        body: `Có ${n} việc mới cần chú ý`, tag: "viec-moi", renotify: true });
+      noti.onclick = () => window.focus();
+    } catch (_) {}
+  }
+}
+function xinPhepNoti() {
+  if (window.Notification && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+// Trình duyệt yêu cầu có thao tác người dùng → xin quyền + mở âm thanh ở lần bấm đầu.
+document.addEventListener("click", () => { xinPhepNoti(); _moAmThanh(); }, { once: true });
+window.addEventListener("focus", thoiNhapNhay);
+
+// ---- Tự làm mới theo chu kỳ ----
+let henGio = null;
+async function datLamMoi() {
+  let giay = 20;
+  try { giay = (await (await fetch("/api/cau-hinh")).json()).web_lam_moi_giay || 20; } catch (_) {}
+  if (henGio) clearInterval(henGio);
+  henGio = setInterval(() => tai(), Math.max(5, giay) * 1000);
+}
+
+// ---- Cấu hình ----
+["#f-ngay","#f-khan","#f-xong"].forEach(s => $(s).addEventListener("change", () => tai(true)));
+$("#f-tim").addEventListener("input", () => tai(true));
+
+function moCauHinh(mo) { $("#cfg-overlay").hidden = !mo; }
+$("#mo-cauhinh").addEventListener("click", async () => { moCauHinh(true); await napCauHinh(); });
+$("#dong-cauhinh").addEventListener("click", () => moCauHinh(false));
+$("#cfg-overlay").addEventListener("click", e => { if (e.target.id === "cfg-overlay") moCauHinh(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") moCauHinh(false); });
+
+async function napCauHinh() {
+  const c = await (await fetch("/api/cau-hinh")).json();
+  $("#c-ten").value = (c.ten_goi || []).join(", ");
+  $("#c-handle").value = c.handle || "";
+  $("#c-handle").placeholder = c.handle_hieu_luc ? `tự dò: @${c.handle_hieu_luc}` : "tự dò";
+  $("#c-ngay").value = c.so_ngay; $("#c-diem").value = c.diem_toi_thieu;
+  $("#c-quet").value = c.quet_moi_giay || 120; $("#c-web").value = c.web_lam_moi_giay || 20;
+  const m = c.mail || {};
+  $("#c-mail-bat").checked = !!m.bat;
+  $("#c-nhan").value = m.nguoi_nhan || ""; $("#c-chikhan").checked = m.chi_khan !== false;
+  $("#c-mk-trangthai").textContent = c.co_api_key
+    ? "✓ Hệ thống đã sẵn khoá gửi — chỉ cần nhập email nhận và bật."
+    : "⚠ Bản cài này chưa có khoá gửi dùng chung.";
+}
+
+function docForm() {
+  return {
+    ten_goi: $("#c-ten").value, handle: $("#c-handle").value,
+    so_ngay: +$("#c-ngay").value, diem_toi_thieu: +$("#c-diem").value,
+    quet_moi_giay: +$("#c-quet").value, web_lam_moi_giay: +$("#c-web").value,
+    mail: {
+      bat: $("#c-mail-bat").checked,
+      nguoi_nhan: $("#c-nhan").value, chi_khan: $("#c-chikhan").checked,
+    },
+  };
+}
+
+$("#c-luu").addEventListener("click", async () => {
+  const bao = $("#c-bao"); bao.textContent = "Đang lưu…";
+  const r = await fetch("/api/cau-hinh", { method: "POST",
+    headers: {"Content-Type":"application/json"}, body: JSON.stringify(docForm()) });
+  bao.textContent = r.ok ? "✓ Đã lưu. (Quét lần tới sẽ áp dụng.)" : "✗ Lỗi khi lưu.";
+  if (r.ok) { napCauHinh(); datLamMoi(); }
+  setTimeout(() => bao.textContent = "", 4000);
+});
+
+$("#c-thu").addEventListener("click", async () => {
+  const bao = $("#c-bao"); bao.textContent = "Đang gửi thử… (lưu cấu hình trước nếu vừa đổi)";
+  const r = await fetch("/api/thu-mail", { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  bao.textContent = d.ok ? "✓ Đã gửi — kiểm hộp thư." : "✗ Gửi thất bại — kiểm cấu hình/API key.";
+  setTimeout(() => bao.textContent = "", 5000);
+});
+
+// ── Tự dò bản mới → popup ──────────────────────────────────────────────
+async function doKiemTraCapNhat() {
+  try {
+    const d = await (await fetch("/api/kiem-tra-cap-nhat")).json();
+    if (!d.ok || !d.co_ban_moi) return;
+    $("#cn-moi").textContent = d.ten_moi;
+    $("#cn-may").textContent = d.ten_may;
+    const g = $("#cn-ghichu");
+    if (d.ghi_chu) { g.textContent = d.ghi_chu; g.hidden = false; } else g.hidden = true;
+    $("#capnhat").hidden = false;
+  } catch (_) {}
+}
+$("#cn-desau").addEventListener("click", () => { $("#capnhat").hidden = true; });
+$("#cn-capnhat").addEventListener("click", async () => {
+  const btn = $("#cn-capnhat"), tt = $("#cn-trangthai");
+  btn.disabled = true; btn.textContent = "⏳ Đang cập nhật…";
+  tt.hidden = false; tt.textContent = "Đang tải gói mới, vui lòng đợi…";
+  try {
+    const d = await (await fetch("/api/cap-nhat", { method: "POST" })).json();
+    if (d.ok) {
+      btn.textContent = "Xong";
+      let n = 7;
+      const tick = () => { tt.textContent = `✅ Đã cập nhật ${d.ten}! Đang khởi động lại — tự tải lại sau ${n}s…`; if (n-- <= 0) location.reload(); };
+      tick(); setInterval(tick, 1000);
+    } else {
+      tt.textContent = "❌ " + (d.loi || "Cập nhật lỗi");
+      btn.disabled = false; btn.textContent = "⬇️ Thử lại";
+    }
+  } catch (_) {
+    tt.textContent = "⏳ Đang khởi động lại… nếu lâu quá anh bấm tải lại trang.";
+  }
+});
+doKiemTraCapNhat();
+
+tai();
+datLamMoi();
+</script>
+</body>
+</html>
