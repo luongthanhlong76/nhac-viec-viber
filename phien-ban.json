@@ -1,7 +1,7 @@
 {
-  "ma": 2,
-  "ten": "2026.12.31.2",
+  "ma": 3,
+  "ten": "2026.12.31.3",
   "ngay": "2026-12-31",
-  "ghi_chu": "Đổi cổng gửi mail sang proxy Vercel (tạm, chưa set được env Lan Toả).",
+  "ghi_chu": "Gọi NobleX trực tiếp (bỏ proxy — máy ở mạng công ty gọi thẳng được).",
   "tai_ve": "https://github.com/luongthanhlong76/nhac-viec-viber/releases/latest/download/nhac-viec-viber.zip"
 }
