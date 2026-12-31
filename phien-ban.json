@@ -1,7 +1,7 @@
 {
-  "ma": 3,
-  "ten": "2026.12.31.3",
+  "ma": 4,
+  "ten": "2026.12.31.4",
   "ngay": "2026-12-31",
-  "ghi_chu": "Gọi NobleX trực tiếp (bỏ proxy — máy ở mạng công ty gọi thẳng được).",
+  "ghi_chu": "Thêm chỉnh 'gộp tin một người' trên web; nút nhóm đổi nhãn 'Chép tên để tìm'.",
   "tai_ve": "https://github.com/luongthanhlong76/nhac-viec-viber/releases/latest/download/nhac-viec-viber.zip"
 }
