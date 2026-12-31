@@ -183,6 +183,8 @@
       <input id="c-quet" type="number" min="15" value="120"></label>
     <label class="fld"><span>Làm mới trang mỗi <small>(giây)</small></span>
       <input id="c-web" type="number" min="5" value="20"></label>
+    <label class="fld"><span>Gộp tin một người trong <small>(phút — tin cùng người cách nhau ≤ ngần này gộp thành 1 việc)</small></span>
+      <input id="c-gom" type="number" min="1" max="240" value="15"></label>
   </div>
 
   <h3>Gửi email khi có việc mới <small class="muted">(tuỳ chọn — gửi qua NobleX Notify; nội dung việc sẽ rời máy)</small></h3>
@@ -258,7 +260,7 @@ async function tai(nenLai = false) {
       </p>
       <p class="goc">“${esc(v.noi_dung)}”</p>
       <div class="act">
-        <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">📲 Mở Viber</button>
+        <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">${(v.loai_chat === 'direct' && v.sdt) ? '📲 Mở Viber' : '📋 Chép tên để tìm'}</button>
         <button class="xong" data-tt="xong">✓ Xong</button>
         <button class="bo" data-tt="bo">Bỏ qua</button>
         ${v.trang_thai !== 'mo' ? '<button data-tt="mo">↺ Mở lại</button>' : ''}
@@ -391,6 +393,7 @@ async function napCauHinh() {
   $("#c-handle").placeholder = c.handle_hieu_luc ? `tự dò: @${c.handle_hieu_luc}` : "tự dò";
   $("#c-ngay").value = c.so_ngay; $("#c-diem").value = c.diem_toi_thieu;
   $("#c-quet").value = c.quet_moi_giay || 120; $("#c-web").value = c.web_lam_moi_giay || 20;
+  $("#c-gom").value = c.gom_phut || 15;
   const m = c.mail || {};
   $("#c-mail-bat").checked = !!m.bat;
   $("#c-nhan").value = m.nguoi_nhan || ""; $("#c-chikhan").checked = m.chi_khan !== false;
@@ -404,6 +407,7 @@ function docForm() {
     ten_goi: $("#c-ten").value, handle: $("#c-handle").value,
     so_ngay: +$("#c-ngay").value, diem_toi_thieu: +$("#c-diem").value,
     quet_moi_giay: +$("#c-quet").value, web_lam_moi_giay: +$("#c-web").value,
+    gom_phut: +$("#c-gom").value,
     mail: {
       bat: $("#c-mail-bat").checked,
       nguoi_nhan: $("#c-nhan").value, chi_khan: $("#c-chikhan").checked,

@@ -125,6 +125,7 @@ def doc_cau_hinh_web() -> dict:
         "diem_toi_thieu": ch.get("diem_toi_thieu", cn.DIEM_TOI_THIEU_MAC_DINH),
         "quet_moi_giay": cn.quet_moi_giay(),
         "web_lam_moi_giay": cn.web_lam_moi_giay(),
+        "gom_phut": cn.gom_phut(),
         "mail": cn.mail(),
         "co_api_key": gui_mail.co_api_key(),  # key dùng chung đã có sẵn trong bản cài chưa
     }

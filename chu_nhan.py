@@ -29,6 +29,7 @@ SO_NGAY_MAC_DINH = 14
 DIEM_TOI_THIEU_MAC_DINH = 6
 QUET_MOI_GIAY_MAC_DINH = 120   # tiến trình nền quét Viber mỗi ngần này giây
 WEB_LAM_MOI_GIAY_MAC_DINH = 20  # trang web tự gọi lại dữ liệu mỗi ngần này giây
+GOM_PHUT_MAC_DINH = 15         # gộp tin chat 1-1 cách nhau ≤ ngần này phút thành 1 việc
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,11 @@ def web_lam_moi_giay() -> int:
     return max(5, int(nap_cau_hinh().get("web_lam_moi_giay", WEB_LAM_MOI_GIAY_MAC_DINH)))
 
 
+def gom_phut() -> int:
+    """Cửa sổ gộp tin chat 1-1 (phút). Tối thiểu 1, tối đa 240 (4 giờ)."""
+    return min(240, max(1, int(nap_cau_hinh().get("gom_phut", GOM_PHUT_MAC_DINH))))
+
+
 def mail() -> dict:
     """Cấu hình gửi mail (chỉ phần người dùng khai: bật / email nhận / chỉ khẩn).
 
@@ -163,6 +169,7 @@ def ghi_cau_hinh(data: dict) -> None:
         "diem_toi_thieu": max(1, int(data.get("diem_toi_thieu", DIEM_TOI_THIEU_MAC_DINH))),
         "quet_moi_giay": max(15, int(data.get("quet_moi_giay", QUET_MOI_GIAY_MAC_DINH))),
         "web_lam_moi_giay": max(5, int(data.get("web_lam_moi_giay", WEB_LAM_MOI_GIAY_MAC_DINH))),
+        "gom_phut": min(240, max(1, int(data.get("gom_phut", GOM_PHUT_MAC_DINH)))),
         "mail": {
             "bat": bool(m.get("bat", False)),
             "nguoi_nhan": str(m.get("nguoi_nhan", "")).strip(),

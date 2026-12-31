@@ -31,7 +31,7 @@ MODEL_CLAUDE = "claude-opus-5-5"
 MODEL_OLLAMA = "qwen2.5:14b"
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 CO_MOT_LAN = 20  # số tin mỗi lần gọi
-GOM_PHUT = 15    # gộp nhiều tin cùng chat 1-1 cách nhau <= ngần này phút thành MỘT việc
+# Cửa sổ gộp tin chat 1-1 lấy từ cấu hình (chu_nhan.gom_phut), chỉnh được trên web.
 
 GoiAI = Callable[[list], list[dict]]
 
@@ -142,7 +142,7 @@ def _gom_chat_rieng(con: sqlite3.Connection, rieng: list[sqlite3.Row]) -> int:
     theo_chat: dict[int, list[sqlite3.Row]] = defaultdict(list)
     for r in rieng:
         theo_chat[r["chat_id"]].append(r)
-    nguong = GOM_PHUT * 60
+    nguong = chu_nhan.gom_phut() * 60
     moi = 0
     for chat_id, msgs in theo_chat.items():
         msgs.sort(key=lambda r: r["thoi_gian"] or "")
