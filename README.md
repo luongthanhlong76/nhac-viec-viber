@@ -1,55 +1,49 @@
 # Nhắc việc Viber
 
-Công cụ chạy **tại máy** giúp lãnh đạo không bỏ sót việc được giao trong hàng nghìn nhóm Viber: tự đọc tin nhắn Viber trên máy, lọc ra **việc cần làm / được nhắc tên**, rồi hiện lên một trang tổng hợp và (tuỳ chọn) gửi email nhắc.
+Công cụ chạy **tại máy** giúp người dùng không bỏ sót việc được giao trong hàng nghìn nhóm/chat Viber: tự đọc tin nhắn Viber trên máy, rồi một **trợ lý AI** (dùng API key của chính bạn) bóc ra **việc cần làm / ai đang chờ mình / việc mình giao mà chưa ai phản hồi / việc quá hạn**, hiển thị trên một trang tổng hợp mở ngay tại máy.
 
-> Dành cho người dùng Mac và Windows trong nội bộ. Dữ liệu nằm tại máy, không đẩy lên đâu.
+> Dành cho người dùng **Mac** và **Windows**. Đọc Viber là **chỉ đọc, chạy tại máy**.
 
 ---
 
 ## Cài đặt
 
-1. Vào mục **[Releases](../../releases/latest)** → tải **`nhac-viec-viber.zip`**
-   (KHÔNG phải "Source code (zip)" — file đó GitHub tự sinh, bên trong rỗng).
-2. Giải nén, mở đúng thư mục cho máy của bạn:
-   - **Mac** → thư mục `Mac` → nhấp đúp `Cai-dat.command` (1 lần), sau đó `Chay.command`.
-   - **Windows** → thư mục `Windows` → nhấp đúp `Cai-dat-Windows.bat` (1 lần), sau đó `Chay-Windows.bat`.
-3. Mở trình duyệt vào địa chỉ hiện ra (mặc định `http://127.0.0.1:8787`) để xem bảng việc.
+**Cách A — tải bản đóng gói (không cần biết GitHub):** vào **[Releases](../../releases/latest)** → tải `nhac-viec-viber.zip` → giải nén → mở đúng thư mục máy bạn:
+- **Mac** → thư mục `Mac` → nhấp đúp `Cai-dat.command` (1 lần), sau đó `Chay.command`.
+- **Windows** → thư mục `Windows` → nhấp đúp `Cai-dat-Windows.bat` (1 lần), sau đó `Chay-Windows.bat`.
 
-Mỗi thư mục đã tự chứa đầy đủ, không cần file ở thư mục kia.
+**Cách B — chạy từ mã nguồn:** cần **Python 3** (toàn bộ dùng thư viện chuẩn, **không phải cài gói nào**) và **Viber Desktop** đã đăng nhập.
+```bash
+python3 nap.py      # nạp tin nhắn Viber vào DB (chạy tại máy)
+python3 bang.py     # mở server, vào http://127.0.0.1:8787
+```
+
+Mở trình duyệt vào `http://127.0.0.1:8787`. **Lần đầu vào tab 🤖 Hỏi AI**, dán **API key** của bạn để bật AI (khuyến nghị **DeepSeek** — rẻ, hiệu quả).
 
 ---
 
 ## Cách hoạt động
 
 ```
-Viber (trên máy)  →  đọc tin nhắn  →  lọc & phân tích  →  bảng việc + nhắc
+Viber (trên máy)  →  đọc tin (chỉ đọc)  →  AI bóc việc  →  bảng việc + Hỏi AI
 ```
 
-1. **Đọc dữ liệu Viber ngay trên máy** (chỉ đọc, không gửi/sửa gì trong Viber).
-2. **Lọc & phân tích** để tìm việc được giao, người nhắc, hạn, độ khẩn.
-3. **Hiển thị** trên trang tổng hợp tại máy (`127.0.0.1`), kèm trạng thái mở/xong.
-4. **Nhắc** (tuỳ chọn): gửi email cho mỗi việc mới nếu người dùng tự bật.
-
-Có sẵn **tự cập nhật**: khi có bản mới trên Releases, app hiện popup để người dùng bấm cập nhật.
+1. **Đọc dữ liệu Viber ngay trên máy** (chỉ đọc, không gửi/sửa gì trong Viber). Mac chạy trong "hộp cát" chặn mạng; Windows dùng công cụ đọc đã tắt kết nối ra ngoài.
+2. **AI bóc việc**: khi bạn dùng tab Hỏi AI, nội dung các tin liên quan được gửi tới **nhà cung cấp AI bạn chọn** (DeepSeek/Claude/OpenAI…) để bóc thành việc + trả lời câu hỏi.
+3. **Hiển thị** trên trang tại máy (`127.0.0.1`), kèm trạng thái mở/xong/bỏ.
 
 ---
 
-## Bảo mật & riêng tư
+## Bảo mật & riêng tư (đọc kỹ)
 
-- **Dữ liệu chạy và lưu tại máy.** Tin nhắn Viber, cơ sở dữ liệu việc (`db.sqlite`), cấu hình cá nhân **không bao giờ** được đóng gói hay gửi đi — gói cài đặt chỉ gồm mã nguồn và công cụ.
-- **Chỉ đọc Viber**, không gửi/sửa/xoá tin nhắn.
-- **Gửi email là tuỳ chọn và mặc định TẮT.** Chỉ khi người dùng tự bật thì *nội dung việc mới* mới rời máy qua dịch vụ gửi thông báo nội bộ (NobleX) để tạo email. Không bật thì không có gì rời máy.
-- **Không thu thập**, không gửi thống kê, không đăng nhập tài khoản.
-- **Tự cập nhật** chỉ tải từ trang Releases chính thức của repo này.
+- **Đọc Viber là chỉ đọc, tại máy.** Tin nhắn gốc, cơ sở dữ liệu (`db.sqlite`), cấu hình cá nhân **không bao giờ** được đóng gói hay đẩy lên GitHub — repo chỉ gồm mã nguồn.
+- **Khi dùng AI thì dữ liệu CÓ rời máy:** để trả lời, nội dung các tin liên quan được gửi tới **API của nhà cung cấp AI bạn tự chọn**. Đây là đánh đổi để có AI mạnh; nếu không muốn, đừng kết nối AI — các tab xem tin/tìm kiếm vẫn chạy tại máy.
+- **API key lưu trong Keychain/Credential của hệ điều hành**, không ghi ra file, không lộ ra trình duyệt, không nằm trong repo.
+- **Không email, không telemetry, không đăng nhập tài khoản, không cửa hậu.** Toàn bộ mã công khai tại repo này.
+- Trang chỉ mở ở `127.0.0.1` (chính máy này).
 
 ---
 
-## Minh bạch
+## Phí AI
 
-- **Toàn bộ mã nguồn công khai** tại repo này; bản trong [Releases](../../releases/latest) chính là mã chạy, không khác.
-- **Không có cửa hậu (backdoor)** — mọi việc app làm đều nằm trong mã, ai cũng đọc và kiểm chứng được.
-- Bạn có thể đối chiếu từng dòng để tự xác nhận: app **chỉ đọc Viber tại máy**, không gửi dữ liệu đi đâu, trừ email nhắc **khi bạn tự bật**.
-
-## Phiên bản
-
-File `phien-ban.json` ở nhánh chính là "mốc phiên bản" để app biết có bản mới; bản tải thật nằm trong Releases.
+AI dùng **API key của bạn**, trả tiền theo lượng dùng cho nhà cung cấp (không phải trả cho repo này). **DeepSeek** thường rẻ nhất. Đây **không phải** phần mềm "miễn phí AI".

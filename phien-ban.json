@@ -1,7 +1,7 @@
 {
-  "ma": 4,
-  "ten": "2026.12.31.4",
-  "ngay": "2026-12-31",
-  "ghi_chu": "Thêm chỉnh 'gộp tin một người' trên web; nút nhóm đổi nhãn 'Chép tên để tìm'.",
+  "ma": 5,
+  "ten": "2027.01.02.5",
+  "ngay": "2027-01-02",
+  "ghi_chu": "Bỏ engine Qwen/Ollama (dùng API key của bạn — DeepSeek...); gộp 'Kết nối AI' vào tab Hỏi AI; dọn tham số cấu hình & code thừa; server tự nạp tin nền.",
   "tai_ve": "https://github.com/luongthanhlong76/nhac-viec-viber/releases/latest/download/nhac-viec-viber.zip"
 }

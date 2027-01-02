@@ -1,9 +1,10 @@
 #!/bin/bash
-# Bộ cài "Nhắc việc Viber" cho macOS — chạy TẠI MÁY, miễn phí, dữ liệu KHÔNG rời máy.
-# Nhấp đúp để chạy. Chỉ cần làm một lần.
+# Bộ cài "Nhắc việc Viber" cho macOS. Nhấp đúp để chạy. Chỉ cần làm một lần.
+# Chạy tại máy, dữ liệu KHÔNG rời máy. "Bóc việc" bằng AI qua API key của bạn
+# (kết nối ngay trong tab Hỏi AI) — không cần cài engine gì nặng.
 cd "$(dirname "$0")" || exit 1
 echo "════════════════════════════════════════════════"
-echo "   Cài đặt: NHẮC VIỆC VIBER (chạy tại máy)"
+echo "   Cài đặt: NHẮC VIỆC VIBER"
 echo "════════════════════════════════════════════════"
 echo ""
 
@@ -11,54 +12,15 @@ echo ""
 xattr -dr com.apple.quarantine . 2>/dev/null
 chmod +x chay.sh bin/viberdb *.command 2>/dev/null
 
-# 1) Python 3
+# 1) Python 3 (toàn bộ dùng thư viện chuẩn — không cần cài thêm gói nào)
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "❌ Máy chưa có Python 3. Hãy chạy lệnh dưới (cửa sổ cài sẽ hiện ra), xong mở lại bộ cài:"
+  echo "❌ Máy chưa có Python 3. Chạy lệnh dưới (cửa sổ cài hiện ra), xong mở lại bộ cài:"
   echo "       xcode-select --install"
   read -r -p "Nhấn Enter để thoát…"; exit 1
 fi
 echo "✓ Python 3: $(python3 --version 2>&1)"
 
-# 2) Ollama (engine AI chạy tại máy)
-OLLAMA=""
-for c in ollama /opt/homebrew/opt/ollama/bin/ollama /usr/local/bin/ollama; do
-  command -v "$c" >/dev/null 2>&1 && OLLAMA="$c" && break
-done
-if [ -z "$OLLAMA" ]; then
-  echo "• Chưa có Ollama."
-  if command -v brew >/dev/null 2>&1; then
-    echo "  Đang cài qua Homebrew…"
-    brew install ollama && OLLAMA="ollama"
-  fi
-fi
-if [ -z "$OLLAMA" ]; then
-  echo "⚠ Hãy tải Ollama tại  https://ollama.com/download  — cài xong mở lại bộ cài này."
-  read -r -p "Nhấn Enter để thoát…"; exit 1
-fi
-echo "✓ Ollama: $OLLAMA"
-
-# 3) Bật Ollama (nền)
-if ! curl -sf http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
-  echo "• Đang bật Ollama…"
-  ("$OLLAMA" serve >/dev/null 2>&1 &)
-  for _ in $(seq 1 40); do
-    curl -sf http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break
-    sleep 0.5
-  done
-fi
-
-# 4) Tải model (chọn theo RAM: <18GB dùng bản nhẹ)
-MODEL="qwen2.5:14b"
-RAM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
-if [ "$RAM" -lt 18 ]; then
-  MODEL="qwen2.5:7b"
-  echo "• RAM ${RAM}GB → dùng model nhẹ: $MODEL"
-fi
-echo "• Tải model $MODEL (một lần, vài GB — có thể lâu)…"
-"$OLLAMA" pull "$MODEL"
-echo "$MODEL" > .model
-
-# 5) Kiểm tra Viber Desktop + đọc được dữ liệu máy này
+# 2) Viber Desktop + đọc được dữ liệu máy này
 if [ ! -d "$HOME/Library/Application Support/ViberPC" ]; then
   echo "⚠ Chưa thấy Viber Desktop. Hãy cài Viber, ĐĂNG NHẬP, để nó tải tin nhắn về rồi mở lại bộ cài."
   read -r -p "Nhấn Enter để thoát…"; exit 1
@@ -70,7 +32,7 @@ else
   echo "⚠ Chưa đọc được viber.db (có thể Viber chưa tải xong tin). Cứ tiếp tục; chạy lại sau nếu cần."
 fi
 
-# 6) Danh tính chủ máy (để nhận việc nhờ đích danh) — tổng quát, không gắn cứng tên
+# 3) Danh tính chủ máy (để nhận việc nhờ đích danh) — tự dò, không gắn cứng tên
 HANDLE=$(sandbox-exec -p '(version 1)(allow default)(deny network*)' bin/viberdb info 2>/dev/null \
          | awk '/^account/ && /default=true/ {print $4; exit}')
 [ -z "$HANDLE" ] && HANDLE=$(sandbox-exec -p '(version 1)(allow default)(deny network*)' bin/viberdb info 2>/dev/null \
@@ -87,7 +49,7 @@ else
 import json, os
 raw = os.environ.get("TENGOI", "")
 ten = [t.strip() for t in raw.split(",") if t.strip()]
-json.dump({"handle": "", "ten_goi": ten, "so_ngay": 14, "diem_toi_thieu": 6},
+json.dump({"handle": "", "ten_goi": ten, "so_ngay": 14},
           open("cau-hinh.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print("✓ Đã tạo cau-hinh.json" + (f" (tên: {', '.join(ten)})" if ten else " (chỉ dùng @tag)"))
 PY
@@ -96,6 +58,7 @@ fi
 echo ""
 echo "════════════════════════════════════════════════"
 echo "✅ CÀI XONG!"
-echo "   Nhấp đúp \"Chay.command\" để quét việc và xem bảng."
+echo "   Nhấp đúp \"Chay.command\" để mở bảng việc."
+echo "   Lần đầu vào tab 🤖 Hỏi AI, dán API key (khuyến nghị DeepSeek — rẻ) để bật AI."
 echo "════════════════════════════════════════════════"
 read -r -p "Nhấn Enter để đóng…"

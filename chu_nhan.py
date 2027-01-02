@@ -27,9 +27,11 @@ _GOI_SAU = ("ơi", "oi", "ei")
 
 SO_NGAY_MAC_DINH = 14
 DIEM_TOI_THIEU_MAC_DINH = 6
+GIU_MODEL_GIAY_MAC_DINH = 60   # giữ model Qwen trong RAM bao lâu sau khi dùng (0 = nhả ngay)
 QUET_MOI_GIAY_MAC_DINH = 120   # tiến trình nền quét Viber mỗi ngần này giây
 WEB_LAM_MOI_GIAY_MAC_DINH = 20  # trang web tự gọi lại dữ liệu mỗi ngần này giây
 GOM_PHUT_MAC_DINH = 15         # gộp tin chat 1-1 cách nhau ≤ ngần này phút thành 1 việc
+LAY_TAT_CA_MAC_DINH = False     # True = lấy MỌI tin của mọi người mọi nhóm (không lọc, không AI)
 
 
 @dataclass(frozen=True)
@@ -133,22 +135,20 @@ def web_lam_moi_giay() -> int:
     return max(5, int(nap_cau_hinh().get("web_lam_moi_giay", WEB_LAM_MOI_GIAY_MAC_DINH)))
 
 
+def giu_model_giay() -> int:
+    """Thời gian giữ model Qwen trong RAM sau mỗi lần dùng (giây). 0 = nhả ngay.
+    Ngắn → nhẹ RAM khi rảnh nhưng lần gọi sau phải nạp lại; dài → ngốn RAM lâu hơn."""
+    return max(0, int(nap_cau_hinh().get("giu_model_giay", GIU_MODEL_GIAY_MAC_DINH)))
+
+
 def gom_phut() -> int:
     """Cửa sổ gộp tin chat 1-1 (phút). Tối thiểu 1, tối đa 240 (4 giờ)."""
     return min(240, max(1, int(nap_cau_hinh().get("gom_phut", GOM_PHUT_MAC_DINH))))
 
 
-def mail() -> dict:
-    """Cấu hình gửi mail (chỉ phần người dùng khai: bật / email nhận / chỉ khẩn).
-
-    Môi trường, mã template, API key dùng CHUNG nên hardcode trong gui_mail.py.
-    """
-    m = nap_cau_hinh().get("mail") or {}
-    return {
-        "bat": bool(m.get("bat", False)),
-        "nguoi_nhan": str(m.get("nguoi_nhan", "")).strip(),
-        "chi_khan": bool(m.get("chi_khan", True)),
-    }
+def lay_tat_ca() -> bool:
+    """True = lấy mọi tin của mọi người ở mọi nhóm (gom theo người gửi, không lọc/không AI)."""
+    return bool(nap_cau_hinh().get("lay_tat_ca", LAY_TAT_CA_MAC_DINH))
 
 
 def ghi_cau_hinh(data: dict) -> None:
@@ -161,7 +161,6 @@ def ghi_cau_hinh(data: dict) -> None:
         ten_goi = [t.strip() for t in ten_goi.split(",")]
     ten_goi = [str(t).strip() for t in ten_goi if str(t).strip()]
 
-    m = data.get("mail") or {}
     sach = {
         "handle": str(data.get("handle", "")).strip().lower(),
         "ten_goi": ten_goi,
@@ -170,11 +169,8 @@ def ghi_cau_hinh(data: dict) -> None:
         "quet_moi_giay": max(15, int(data.get("quet_moi_giay", QUET_MOI_GIAY_MAC_DINH))),
         "web_lam_moi_giay": max(5, int(data.get("web_lam_moi_giay", WEB_LAM_MOI_GIAY_MAC_DINH))),
         "gom_phut": min(240, max(1, int(data.get("gom_phut", GOM_PHUT_MAC_DINH)))),
-        "mail": {
-            "bat": bool(m.get("bat", False)),
-            "nguoi_nhan": str(m.get("nguoi_nhan", "")).strip(),
-            "chi_khan": bool(m.get("chi_khan", True)),
-        },
+        "giu_model_giay": max(0, int(data.get("giu_model_giay", GIU_MODEL_GIAY_MAC_DINH))),
+        "lay_tat_ca": bool(data.get("lay_tat_ca", LAY_TAT_CA_MAC_DINH)),
     }
     CAU_HINH.write_text(
         json.dumps(sach, ensure_ascii=False, indent=2), encoding="utf-8"

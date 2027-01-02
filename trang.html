@@ -2,10 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>Việc cần làm — Viber</title>
 <style>
   :root {
+    color-scheme: only light;   /* ép sáng — tránh WebView/điện thoại tự đảo màu */
     --bg: oklch(98% 0.008 95);
     --surface: oklch(100% 0 0);
     --ink: oklch(24% 0.02 260);
@@ -20,16 +22,349 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
+    margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
     font: 16px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   header {
-    padding: var(--space); border-bottom: 1px solid var(--line);
+    padding: .6rem var(--space); border-bottom: 1px solid var(--line);
     background: var(--surface); position: sticky; top: 0; z-index: 5;
   }
-  .wrap { max-width: 920px; margin: 0 auto; }
-  h1 { margin: 0 0 .15em; font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem); letter-spacing: -.02em; }
-  .sub { color: var(--muted); font-size: .9rem; margin: 0; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: .78rem; margin: .1rem 0 0; }
+  .brand { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .brand .tabbar { margin: 0; }           /* tab nằm cùng hàng tiêu đề */
+  .tiles[hidden], [hidden] { display: none !important; }
+  .tabbar { display: flex; gap: .3rem; margin-top: .55rem; background: var(--bg);
+    padding: .25rem; border-radius: 12px; width: fit-content; }
+  .tabbar .tab {
+    font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    padding: .45rem 1.1rem; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); transition: background .15s, color .15s;
+  }
+  .tabbar .tab:hover { color: var(--ink); }
+  .tabbar .tab.on { background: var(--surface); color: var(--ink);
+    border-color: var(--line); box-shadow: 0 1px 4px oklch(0% 0 0 / .08); }
+  /* Tab "Tất cả tin" — 2 cột kiểu Viber */
+  .vb-wrap { display: flex; gap: .8rem; height: calc(100vh - 170px); min-height: 360px; }
+  .vb-list { flex: 0 0 300px; overflow-y: auto; padding-right: .2rem; }
+  .vb-view { flex: 1; min-width: 0; display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .vb-trong { margin: auto; color: var(--muted); }
+  /* ===== Tab "Hỏi AI": giao diện chat 2 cột như ChatGPT ===== */
+  .chat2 { display: flex; gap: .8rem; height: calc(100vh - 150px); min-height: 380px; }
+  .chat-ben { flex: 0 0 260px; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+  .chat-moi { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: .9rem; }
+  .chat-moi:hover { filter: brightness(1.05); }
+  .chat-ds { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .25rem; padding-right: .2rem; }
+  .chat-mot { display: flex; align-items: center; gap: .4rem; padding: .5rem .6rem; border-radius: 9px;
+    cursor: pointer; border: 1px solid transparent; }
+  .chat-mot:hover { background: var(--surface); }
+  .chat-mot.on { background: var(--surface); border-color: oklch(80% 0.06 260); }
+  .chat-mot .ten { flex: 1; min-width: 0; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-mot .xoa { flex: none; border: none; background: none; cursor: pointer; color: var(--muted);
+    font-size: .9rem; opacity: 0; padding: 0 .1rem; }
+  .chat-mot:hover .xoa { opacity: .7; }
+  .chat-mot .xoa:hover { opacity: 1; color: oklch(55% 0.18 25); }
+  .chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .chat-thread { flex: 1; overflow-y: auto; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .9rem; }
+  .chat-trong { margin: auto; color: var(--muted); text-align: center; max-width: 30rem; line-height: 1.6; }
+  .msg-ai, .msg-toi { max-width: 86%; }
+  .msg-toi { align-self: flex-end; background: var(--accent); color: #fff; padding: .6rem .85rem;
+    border-radius: 14px 14px 4px 14px; white-space: pre-wrap; word-break: break-word; }
+  .msg-ai { align-self: flex-start; }
+  .msg-ai .ai-ava { font-size: .78rem; color: var(--muted); margin-bottom: .25rem; }
+  .msg-ai .than { background: var(--bg); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px;
+    padding: .7rem .9rem; line-height: 1.65; }
+  .msg-ai .than p { margin: 0 0 .6rem; } .msg-ai .than p:last-child { margin: 0; }
+  .msg-ai .than ul, .msg-ai .than ol { margin: .2rem 0 .7rem; padding-left: 1.3rem; }
+  .msg-ai .than li { margin: .2rem 0; }
+  .msg-ai .than strong { font-weight: 650; } .msg-ai .than p.ai-h { font-size: 1.02rem; margin: .6rem 0 .3rem; }
+  .msg-ai .than code { background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: .02rem .3rem; font-size: .88em; }
+  .msg-ai.dang .than { color: var(--muted); }
+  .chat-nhap { display: flex; gap: .5rem; align-items: flex-end; padding: .6rem; border-top: 1px solid var(--line); }
+  .chat-in { flex: 1; resize: none; max-height: 140px; border: 1px solid var(--line); border-radius: 12px;
+    padding: .6rem .8rem; font: inherit; font-size: .95rem; background: var(--bg); color: var(--ink); min-width: 0; }
+  .chat-in:focus { outline: none; border-color: var(--accent); }
+  .chat-send { flex: none; width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 1.1rem; }
+  .chat-send:disabled { opacity: .5; cursor: default; }
+  .chat-meta { display: block; margin-top: .45rem; font-size: .74rem; color: var(--muted); }
+  @media (max-width: 760px) {
+    .chat2 { flex-direction: column; height: auto; }
+    .chat-ben { flex: none; flex-direction: row; align-items: center; gap: .5rem; }
+    .chat-moi { flex: none; white-space: nowrap; }
+    .chat-ds { flex: 1; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: .2rem; }
+    .chat-mot { flex: 0 0 auto; max-width: 48vw; }
+    .chat-mot .xoa { opacity: .6; }
+    .chat-main { height: 64vh; }
+  }
+  /* Tab "Hỏi AI" (ô per-gom cũ) */
+  .hoi-lon { margin-bottom: .85rem; }
+  .viec-cards { flex: 1; overflow-y: auto; padding: .7rem; display: flex; flex-direction: column; gap: .55rem; }
+  /* Tab Mention = inbox. Mỗi lần nhắc = 1 THẺ NỔI trên nền, cách nhau bằng khoảng + bóng mờ
+     (KHÔNG viền bao). Thẻ tách bạch rõ hơn nhiều so với đường kẻ. */
+  #viec-list { padding: .1rem .35rem .1rem .1rem; }
+  .mt-row { display: flex; flex-direction: column; gap: .3rem;
+    padding: .7rem .85rem; margin-bottom: .5rem; cursor: pointer;
+    background: var(--surface); border-radius: 13px;
+    box-shadow: 0 1px 2px oklch(0% 0 0 / .05), 0 2px 5px oklch(0% 0 0 / .04);
+    transition: box-shadow .14s, transform .14s, background .14s; }
+  .mt-row:last-child { margin-bottom: 0; }
+  .mt-row:hover { box-shadow: 0 4px 12px oklch(0% 0 0 / .11); transform: translateY(-1px); }
+  .mt-row.on { background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+    box-shadow: 0 4px 14px color-mix(in oklch, var(--accent) 24%, transparent); }
+  /* Quá hạn: KHÔNG viền, chỉ bôi đỏ đậm chữ trạng thái */
+  .mt-when .han.quahan { color: var(--cao); font-weight: 700; }
+  .mt-when .han { color: var(--muted); }
+  .mt-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .mt-grpname { display: flex; align-items: center; gap: .35rem; min-width: 0;
+    font-weight: 700; font-size: .9rem; letter-spacing: -.01em; color: var(--ink); }
+  .mt-grpname > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mt-row.on .mt-grpname { color: var(--accent); }
+  .mt-when { flex: none; font-size: .72rem; }
+  .mt-who { font-size: .74rem; color: var(--muted); }
+  .mt-snip { font-size: .88rem; line-height: 1.45; color: var(--ink);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mt-loai { color: var(--accent); font-size: .74rem; font-weight: 600; }
+  .mt-viec { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  .mt-viec .nc-viec { font-size: .92rem; }
+  .mt-thread { flex: 1; }
+  .nc-dang { margin: .4rem; color: var(--muted); font-size: .82rem; }
+  .vb-view .act { display: flex; gap: .5rem; flex-wrap: wrap; padding: .6rem .7rem; border-top: 1px solid var(--line); }
+  .vb-view .goi-y { padding: 0 .7rem .6rem; margin: 0; }
+  .goi-y { margin: .35rem 0 0; font-size: .74rem; line-height: 1.4; color: var(--muted); }
+  /* Kết quả tìm tin toàn văn (FTS) */
+  .tim-ds { flex: 1; overflow-y: auto; padding: .6rem; }
+  .tim-kq { padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 10px;
+    margin-bottom: .45rem; cursor: pointer; background: var(--surface); }
+  .tim-kq:hover { border-color: var(--accent); background: color-mix(in oklch, var(--accent) 6%, var(--surface)); }
+  .tk-top { margin: 0 0 .2rem; display: flex; justify-content: space-between; gap: .5rem; font-size: .86rem; }
+  .tk-luc { color: var(--muted); font-size: .74rem; white-space: nowrap; }
+  .tk-doan { margin: 0; font-size: .83rem; line-height: 1.45; color: var(--ink); }
+  .tk-doan i { color: var(--muted); font-style: normal; }
+  .tk-doan mark { background: oklch(88% 0.17 95); color: oklch(25% 0.05 60); border-radius: 3px; padding: 0 .12rem; font-weight: 600; }
+  /* ---- Tab Gom nhóm Viber ---- */
+  .da-gioithieu { background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px;
+    padding: .6rem .8rem; margin-bottom: .7rem; }
+  .da-gioithieu b { font-size: .92rem; }
+  .da-gioithieu p { margin: .3rem 0 0; font-size: .82rem; line-height: 1.5; color: var(--muted); }
+  .da-buoc { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .45rem !important; }
+  .da-buoc span { background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: .2rem .65rem; font-size: .76rem; color: var(--ink); }
+  #ds-duan .vb-wrap { height: calc(100vh - 260px); }
+  .da-tao { width: 100%; margin-bottom: .5rem; padding: .55rem; border: 1px dashed var(--accent);
+    background: color-mix(in oklch, var(--accent) 8%, var(--surface)); color: var(--accent);
+    border-radius: 10px; font-weight: 600; cursor: pointer; font-size: .9rem; }
+  .da-tao:hover { background: color-mix(in oklch, var(--accent) 16%, var(--surface)); }
+  .da-noidung { flex: 1; overflow-y: auto; padding: .8rem; }
+  .da-mota { margin: 0 0 .7rem; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+  .da-tk { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .da-o { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: .45rem .75rem; font-size: .82rem; color: var(--muted); }
+  .da-o b { font-size: 1.15rem; color: var(--ink); margin-right: .25rem; }
+  .da-o.mo b { color: var(--accent); }
+  .da-o.qh { border-color: oklch(62% 0.2 25); }
+  .da-o.qh b { color: oklch(58% 0.2 25); }
+  .da-o.ok b { color: oklch(52% 0.13 150); }
+  /* Bảng điều hành gom nhóm Viber + khu nhận định AI */
+  .da-dash { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .da-im { font-size: .82rem; color: oklch(50% 0.12 60); background: oklch(96% 0.04 75);
+    border-radius: 9px; padding: .45rem .7rem; margin-bottom: .7rem; line-height: 1.5; }
+  .da-aikhu { margin-bottom: 1rem; }
+  .da-aibtn { font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; color: #fff;
+    background: var(--accent); border: none; border-radius: 9px; padding: .5rem .9rem; }
+  .da-aibtn:hover { filter: brightness(1.08); }
+  .da-aibtn:disabled { opacity: .6; cursor: default; }
+  .da-ai-kq { margin-top: .6rem; padding: .7rem .85rem; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 11px; font-size: .88rem; line-height: 1.6;
+    white-space: pre-wrap; }
+  .da-nhom-dem .qh { color: oklch(58% 0.2 25); font-weight: 600; }
+  .da-muc { margin-bottom: 1.1rem; }
+  .da-muc h4 { display: flex; align-items: center; gap: .6rem; margin: 0 0 .5rem;
+    font-size: .95rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); }
+  .da-them { margin-left: auto; padding: .3rem .6rem; border: 1px solid var(--accent);
+    background: transparent; color: var(--accent); border-radius: 8px; cursor: pointer; font-size: .8rem; }
+  .da-them:hover { background: color-mix(in oklch, var(--accent) 12%, transparent); }
+  .da-nhom { display: flex; align-items: center; gap: .5rem; padding: .45rem .55rem;
+    border: 1px solid var(--line); border-radius: 9px; margin-bottom: .35rem; background: var(--surface); }
+  .da-nhom-ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+  .da-nhom-dem { font-size: .76rem; color: var(--muted); white-space: nowrap; }
+  .da-go, .da-add { border: none; border-radius: 7px; width: 26px; height: 26px; cursor: pointer; font-weight: 700; flex: none; }
+  .da-go { background: color-mix(in oklch, oklch(62% 0.2 25) 14%, var(--surface)); color: oklch(52% 0.2 25); }
+  .da-add { background: color-mix(in oklch, var(--accent) 16%, var(--surface)); color: var(--accent); }
+  .da-trong { color: var(--muted); font-size: .85rem; margin: .3rem 0; }
+  #da-chon-nhom { margin-top: .5rem; border: 1px solid var(--line); border-radius: 10px; padding: .6rem; background: var(--bg); }
+  .da-chon-top { display: flex; gap: .4rem; margin-bottom: .5rem; }
+  .da-chon-top input { flex: 1; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: .85rem; }
+  #da-dong-chon { padding: .35rem .7rem; border: 1px solid var(--line); background: var(--surface);
+    color: var(--muted); border-radius: 8px; cursor: pointer; font-size: .82rem; }
+  .da-chon-ds { max-height: 260px; overflow-y: auto; }
+  .da-goiy-btn { background: oklch(96% 0.05 285); color: oklch(45% 0.18 285); border-color: oklch(80% 0.09 285); }
+  .gy-nhan { flex: 1; font-size: .82rem; color: var(--muted); }
+  .gy-row { cursor: pointer; align-items: center; }
+  .gy-row input { margin-right: .2rem; }
+  .gy-bcs { font-size: .74rem; color: var(--muted); display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+  .gy-bc { padding: .05rem .4rem; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+  .gy-bc.gy-ten { background: oklch(94% 0.08 145); border-color: oklch(80% 0.1 145); color: oklch(40% 0.12 145); }
+  .gy-duoi { margin-top: .6rem; text-align: right; }
+  .da-sua, .da-xoa { padding: .3rem .55rem; border: 1px solid var(--line); background: var(--surface);
+    color: var(--muted); border-radius: 8px; cursor: pointer; font-size: .78rem; margin-left: .3rem; }
+  .da-sua:hover { color: var(--ink); } .da-xoa:hover { color: oklch(55% 0.2 25); border-color: oklch(55% 0.2 25); }
+  /* ---- Tab Báo cáo ---- */
+  .bc-wrap { max-width: 920px; }
+  .bc-head { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+  .bc-head h3 { margin: 0; font-size: 1.05rem; }
+  .bc-ngay { color: var(--muted); font-weight: 400; font-size: .85rem; margin-left: .3rem; }
+  .bc-ai-btn { margin-left: auto; padding: .45rem .8rem; border: 1px solid var(--accent);
+    background: color-mix(in oklch, var(--accent) 10%, var(--surface)); color: var(--accent);
+    border-radius: 9px; cursor: pointer; font-weight: 600; font-size: .85rem; }
+  .bc-ai-btn:hover { background: color-mix(in oklch, var(--accent) 20%, var(--surface)); }
+  .bc-ai-btn:disabled { opacity: .5; cursor: default; }
+  .bc-ai-box { background: color-mix(in oklch, var(--accent) 7%, var(--surface)); border: 1px solid var(--line);
+    border-left: 3px solid var(--accent); border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; }
+  .bc-ai-box b { font-size: .9rem; } .bc-ai-box p { margin: .4rem 0 0; line-height: 1.6; font-size: .92rem; }
+  .bc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; margin-bottom: 1.2rem; }
+  .bc-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .85rem;
+    display: flex; flex-direction: column; gap: .15rem; }
+  .bc-tile b { font-size: 1.7rem; line-height: 1; } .bc-tile span { font-size: .78rem; color: var(--muted); }
+  .bc-tile.qh { border-color: oklch(62% 0.2 25); } .bc-tile.qh b { color: oklch(56% 0.2 25); }
+  .bc-tile.hn b { color: oklch(62% 0.17 60); } .bc-tile.ok b { color: oklch(58% 0.14 150); }
+  .bc-muc { margin-bottom: 1.2rem; }
+  .bc-muc h4 { margin: 0 0 .6rem; font-size: .92rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); }
+  .bc-muc h4.qh { color: oklch(56% 0.2 25); }
+  .bc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  @media (max-width: 680px) { .bc-cols { grid-template-columns: 1fr; } }
+  .bc-bar { display: flex; align-items: center; gap: .6rem; margin-bottom: .45rem; font-size: .85rem; }
+  .bc-bar-ten { flex: 0 0 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bc-bar-track { flex: 1; height: 16px; background: var(--bg); border-radius: 8px; overflow: hidden; }
+  .bc-bar-fill { display: block; height: 100%; border-radius: 8px; background: var(--accent); }
+  .bc-bar-fill.g { background: oklch(62% 0.14 200); } .bc-bar-fill.n { background: oklch(64% 0.13 280); }
+  .bc-bar-so { flex: none; min-width: 2.2rem; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bc-bar-so em.qh { color: oklch(56% 0.2 25); font-style: normal; font-size: .78rem; }
+  .bc-row { padding: .4rem .1rem; border-bottom: 1px dashed var(--line); }
+  .bc-v { display: block; font-size: .87rem; }
+  .bc-meta { display: block; font-size: .74rem; color: var(--muted); margin-top: .15rem; }
+  /* ⑥ mâu thuẫn chỉ đạo */
+  .mt-cum { border: 1px solid oklch(62% 0.2 25 / .4); border-left: 3px solid oklch(60% 0.2 25);
+    border-radius: 10px; padding: .55rem .7rem; margin-bottom: .6rem;
+    background: color-mix(in oklch, oklch(62% 0.2 25) 5%, var(--surface)); }
+  .mt-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .4rem; }
+  .mt-nhom { font-weight: 600; font-size: .86rem; }
+  .mt-badge { font-size: .72rem; padding: .1rem .4rem; border-radius: 6px;
+    background: color-mix(in oklch, oklch(62% 0.2 25) 16%, var(--surface)); color: oklch(52% 0.2 25); }
+  .mt-gt { margin: 0 0 .45rem; font-size: .84rem; line-height: 1.5; color: var(--ink); }
+  .mt-item { padding: .3rem 0; border-top: 1px dashed var(--line); }
+  .mt-v { display: block; font-size: .85rem; }
+  .mt-m { display: block; font-size: .73rem; color: var(--muted); margin-top: .1rem; }
+  .mt-aihead { font-size: .85rem; margin: .6rem 0 .5rem; }
+  .bc-mt .da-them { margin-left: .6rem; }
+  .goi-y b { color: var(--ink); font-weight: 600; }
+  .msg.moc { background: oklch(93% 0.09 95); border-color: oklch(78% 0.12 95);
+    box-shadow: 0 0 0 1px oklch(78% 0.12 95); }   /* tin có nhắc đến anh */
+  @media (max-width: 720px) { .vb-wrap { flex-direction: column; height: auto; } .vb-list { flex: none; max-height: 40vh; } .vb-view { height: 60vh; } }
+  .chat-row { display: flex; gap: .6rem; align-items: center; cursor: pointer;
+    border: 1px solid transparent; border-radius: 10px; padding: .5rem .55rem; margin-bottom: .2rem; }
+  .chat-row:hover { background: var(--surface); }
+  .chat-row.on { background: var(--surface); border-color: oklch(80% 0.06 260); }
+  .chat-row .ava { font-size: 1.2rem; width: 2.1rem; height: 2.1rem; flex: none;
+    display: grid; place-items: center; background: var(--bg); border-radius: 50%; }
+  .chat-row .ct { flex: 1; min-width: 0; }
+  .chat-row .hang1, .chat-row .hang2 { margin: 0; display: flex; justify-content: space-between; gap: .6rem; }
+  .chat-row .hang1 b { color: var(--text); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-row .luc { color: var(--muted); font-size: .68rem; white-space: nowrap; }
+  .chat-row .prev { color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-row .dem { color: var(--muted); font-size: .68rem; white-space: nowrap; }
+  .thread-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+    padding: .6rem .9rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .thread-top .sl { color: var(--muted); font-size: .76rem; white-space: nowrap; }
+  .thread-top .tt-phai { display: flex; align-items: center; gap: .6rem; }
+  .quay-tim { flex: none; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+    color: var(--accent); background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+    border: none; border-radius: 8px; padding: .35rem .7rem; white-space: nowrap; }
+  .quay-tim:hover { background: color-mix(in oklch, var(--accent) 18%, var(--surface)); }
+  .tt-goiy { padding: .4rem .9rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .tt-goiy .goi-y { margin: 0; }
+  .thread { flex: 1; display: flex; flex-direction: column; gap: .35rem; overflow-y: auto; padding: .7rem; }
+  .msg { max-width: 72%; align-self: flex-start; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 12px; padding: .4rem .6rem; font-size: .9rem; }
+  .msg.toi { align-self: flex-end; background: oklch(92% 0.05 260); border-color: oklch(82% 0.06 260); }
+  .msg .ten { display: block; font-size: .72rem; font-weight: 700; color: oklch(50% 0.12 260); margin-bottom: .1rem; }
+  .msg .bong { display: block; white-space: pre-wrap; word-break: break-word; }
+  .msg .gio { display: block; text-align: right; font-size: .66rem; color: var(--muted); margin-top: .15rem; }
+  .msg.media .bong { font-style: italic; opacity: .72; }   /* ảnh/file/video: nhãn thay thế */
+  /* Tab Hỏi AI */
+  .hoi-wrap { max-width: 760px; }
+  .hoi-gt { color: var(--muted); font-size: .9rem; margin: .2rem 0 1rem; }
+  .hoi-che { display: inline-flex; gap: .2rem; margin-bottom: .7rem; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: .2rem; }
+  .hoi-tab { font: inherit; font-size: .84rem; cursor: pointer; padding: .35rem .8rem; border-radius: 8px;
+    border: none; background: transparent; color: var(--muted); }
+  .hoi-tab.on { background: var(--surface); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 3px oklch(0% 0 0 / .15); }
+  .hoi-meta-inline { display: block; margin-top: .5rem; font-size: .76rem; color: var(--muted); }
+  .hoi-tins { margin-top: .9rem; padding-top: .7rem; border-top: 1px dashed var(--line); }
+  .hoi-tins-nhan { margin: 0 0 .5rem; font-size: .82rem; color: var(--muted); }
+  .hoi-tin { padding: .45rem .1rem; border-bottom: 1px solid var(--line); }
+  .hoi-tin:last-child { border-bottom: none; }
+  .hoi-tin-top { display: block; font-size: .76rem; color: var(--muted); margin-bottom: .15rem; }
+  .hoi-tin-doan { display: block; font-size: .88rem; line-height: 1.45; }
+  .hoi-tin-doan mark { background: oklch(85% 0.15 95); color: inherit; padding: 0 .1em; border-radius: 3px; }
+  .hoi-nhom { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .8rem 0 .2rem;
+    padding-top: .7rem; border-top: 1px dashed var(--line); }
+  .hoi-nhom-nhan { font-size: .8rem; color: var(--muted); margin-right: .15rem; }
+  .hoi-vb { font: inherit; font-size: .82rem; cursor: pointer; padding: .3rem .7rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .hoi-vb:hover { border-color: var(--accent, oklch(55% 0.13 260)); }
+  .hoi-mota { margin: 0 0 .7rem; font-size: .8rem; line-height: 1.5; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: .45rem .65rem; }
+  .hoi-mota b { color: var(--ink); font-weight: 600; }
+  .hoi-o { display: flex; gap: .5rem; }
+  #hoi-input { flex: 1; font: inherit; padding: .7rem .9rem; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  #hoi-input:focus { outline: none; border-color: var(--accent, oklch(55% 0.13 260)); }
+  #hoi-gui { font: inherit; font-weight: 600; cursor: pointer; padding: .7rem 1.3rem; border-radius: 10px;
+    border: none; background: var(--accent, oklch(55% 0.13 260)); color: #fff; }
+  #hoi-gui:disabled { opacity: .55; cursor: default; }
+  .hoi-vd { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
+  .hoi-mau { font: inherit; font-size: .82rem; cursor: pointer; padding: .35rem .7rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+  .hoi-mau:hover { border-color: var(--accent, oklch(55% 0.13 260)); color: var(--text); }
+  .hoi-kq { margin-top: 1.2rem; }
+  .hoi-dang { color: var(--muted); font-style: italic; }
+  .hoi-loi { color: oklch(55% 0.18 25); }
+  .hoi-ans { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
+  .hoi-cauhoi { font-weight: 600; color: var(--text); margin-bottom: .6rem; }
+  .hoi-traloi { line-height: 1.65; white-space: normal; }
+  /* Trình bày trả lời AI (markdown) như ChatGPT */
+  .hoi-traloi p { margin: 0 0 .6rem; }
+  .hoi-traloi p:last-child { margin-bottom: 0; }
+  .hoi-traloi p.ai-h { margin: .7rem 0 .35rem; font-size: 1.02rem; }
+  .hoi-traloi ul, .hoi-traloi ol { margin: .2rem 0 .7rem; padding-left: 1.3rem; }
+  .hoi-traloi li { margin: .22rem 0; }
+  .hoi-traloi strong { color: var(--text); font-weight: 650; }
+  .hoi-traloi code { background: var(--bg); border: 1px solid var(--line); border-radius: 5px;
+    padding: .02rem .3rem; font-size: .88em; }
+  /* Ô Hỏi AI dùng lại (tab Tất cả + trong mỗi Gom nhóm Viber) */
+  .hoi-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .85rem .95rem; margin: 0 0 1rem; }
+  .hoi-hang { display: flex; gap: .5rem; }
+  .hoi-in { flex: 1; min-width: 0; font: inherit; padding: .62rem .85rem; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); }
+  .hoi-in:focus { outline: none; border-color: var(--accent, oklch(55% 0.13 260)); }
+  .hoi-send { font: inherit; font-weight: 600; cursor: pointer; padding: .62rem 1.05rem; border-radius: 10px;
+    border: none; background: var(--accent); color: #fff; white-space: nowrap; }
+  .hoi-send:disabled { opacity: .55; cursor: default; }
+  .hoi-box .hoi-kq { margin-top: .8rem; }
+  .hoi-tins { margin-top: .8rem; }
+  .hoi-tins-nhan { margin: 0 0 .5rem; font-size: .82rem; color: var(--muted); }
+  .hoi-box .tim-ds { max-height: 360px; overflow-y: auto; padding: 0; display: grid; gap: .45rem; }
+  .hoi-meta { margin: .8rem 0 0; font-size: .74rem; color: var(--muted); }
   .tiles { display: flex; gap: .75rem; margin-top: 1rem; flex-wrap: wrap; }
   .tile {
     background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
@@ -38,13 +373,31 @@
   .tile b { display: block; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tile.cao b { color: var(--cao); }
   .tile span { font-size: .78rem; color: var(--muted); }
-  .controls { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+  .controls { display: flex; gap: .5rem; margin-top: .55rem; flex-wrap: wrap; align-items: center; }
   .controls select, .controls label {
     font: inherit; font-size: .88rem; padding: .35rem .6rem;
     border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink);
   }
   .controls label { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
-  main { padding: var(--space); }
+  .controls-adv { display: flex; gap: .45rem; margin-top: .45rem; flex-wrap: wrap; align-items: center; }
+  .controls-adv input[type=search], .controls-adv select, .controls-adv input[type=date] {
+    font: inherit; font-size: .85rem; padding: .32rem .55rem;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink);
+  }
+  .controls-adv input[type=search] { min-width: 140px; }
+  .controls-adv .tu-den { display: inline-flex; gap: .35rem; align-items: center; font-size: .82rem; color: var(--muted); }
+  .controls-adv #f-xoa { padding: .3rem .55rem; }
+  .tk-loai { font-size: .74rem; font-weight: 700; padding: .05rem .4rem; border-radius: 6px;
+    background: color-mix(in oklch, var(--accent) 14%, var(--surface)); color: var(--accent); margin-right: .35rem; }
+  .nhom-dai { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .55rem .7rem;
+    border-bottom: 1px solid var(--line); background: color-mix(in oklch, var(--accent) 5%, var(--surface)); }
+  .nhom-dai-nhan { font-size: .82rem; color: var(--muted); margin-right: .2rem; }
+  .nhom-chip { font: inherit; font-size: .82rem; cursor: pointer; padding: .2rem .55rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; gap: .3rem; align-items: center; }
+  .nhom-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .nhom-chip b { font-size: .72rem; color: var(--muted); }
+  .nhom-them { font-size: .8rem; color: var(--muted); align-self: center; }
+  main { padding: .7rem var(--space) var(--space); }
   .viec {
     background: var(--surface); border: 1px solid var(--line);
     border-left: 4px solid var(--line); border-radius: var(--radius);
@@ -63,8 +416,13 @@
     padding: .2rem .5rem; border-radius: 999px; white-space: nowrap; color: var(--surface);
   }
   .badge.cao { background: var(--cao); } .badge.vua { background: var(--vua); } .badge.thap { background: var(--thap); }
+  .badge.loai { background: oklch(55% 0.11 260); }
+  .badge.trung { background: oklch(60% 0.14 30); cursor: help; }   /* việc trùng */
+  .viec.quahan { border-left-color: var(--cao); background: oklch(97% 0.03 25); }
   .meta { color: var(--muted); font-size: .84rem; margin: .5rem 0 0; display: flex; gap: .4rem 1rem; flex-wrap: wrap; }
-  .meta .han { color: var(--cao); font-weight: 600; }
+  .meta .han { color: var(--vua); font-weight: 600; }
+  .meta .han.homnay { color: var(--cao); }
+  .meta .han.quahan { color: var(--surface); background: var(--cao); padding: .05rem .45rem; border-radius: 6px; font-weight: 700; }
   .goc { font-size: .82rem; color: var(--muted); margin: .55rem 0 0; padding: .5rem .7rem;
          background: var(--bg); border-radius: 9px; border: 1px solid var(--line); }
   .act { display: flex; gap: .5rem; margin-top: .75rem; }
@@ -123,36 +481,179 @@
   .capnhat .chinh:hover { filter: brightness(1.08); }
   .capnhat .chinh:disabled { opacity: .6; cursor: default; }
   .capnhat .phu { background: var(--bg); color: var(--muted); }
+
+  /* ---- Tab Kết nối AI (MCP) ---- */
+  .ch-wrap { max-width: 860px; }
+  .ch-wrap h2 { margin: .2rem 0 .3rem; font-size: 1.35rem; }
+  .ch-sub { color: var(--muted); font-size: .88rem; margin: 0 0 1rem; line-height: 1.5; }
+  .ch-url { display: flex; gap: .5rem; align-items: stretch; margin: .2rem 0 1.2rem; }
+  .ch-url code { flex: 1; background: oklch(96% 0.01 250); border: 1px solid var(--line);
+    border-radius: 10px; padding: .7rem .9rem; font-size: 1.02rem; font-weight: 600;
+    color: oklch(40% 0.12 250); overflow-x: auto; white-space: nowrap; }
+  .ch-copy { border: 1px solid var(--line); background: var(--accent); color: #fff; font-weight: 600;
+    border-radius: 10px; padding: 0 1rem; cursor: pointer; white-space: nowrap; }
+  .ch-copy:hover { filter: brightness(1.08); }
+  .ch-copy.ok { background: oklch(62% 0.16 150); }
+  .ch-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1rem 1.15rem; margin: 0 0 1rem; }
+  .ch-card > h3 { margin: 0 0 .1rem; font-size: 1.05rem; display: flex; align-items: center; gap: .5rem; }
+  .ch-card .ch-note { color: var(--muted); font-size: .82rem; margin: .1rem 0 .7rem; }
+  .ch-card ol { margin: .2rem 0 .2rem; padding-left: 1.3rem; line-height: 1.7; font-size: .92rem; }
+  .ch-card ol code { background: oklch(95% 0.01 250); padding: .05rem .35rem; border-radius: 5px;
+    font-size: .88em; }
+  .ch-card ol b { color: var(--accent); }
+  .ch-pre { position: relative; margin: .5rem 0 .2rem; }
+  .ch-pre pre { background: oklch(22% 0.02 260); color: oklch(92% 0.02 250); border-radius: 10px;
+    padding: .8rem .9rem; overflow-x: auto; font-size: .82rem; line-height: 1.5; margin: 0; }
+  .ch-pre .ch-copy { position: absolute; top: .5rem; right: .5rem; padding: .25rem .6rem; font-size: .78rem; }
+  .ch-badge { font-size: .72rem; font-weight: 600; padding: .12rem .5rem; border-radius: 999px;
+    background: oklch(93% 0.05 150); color: oklch(45% 0.12 150); }
+  .ch-badge.xam { background: oklch(93% 0 0); color: var(--muted); }
+  .ch-warn { background: oklch(97% 0.04 85); border: 1px solid oklch(85% 0.09 85); border-radius: 10px;
+    padding: .65rem .85rem; font-size: .84rem; color: oklch(40% 0.07 70); line-height: 1.55; }
+
+  /* ---- Form API key ---- */
+  .ai-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: .9rem 1.05rem; margin: 0 0 .8rem; }
+  .ai-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .ai-head h3 { margin: 0 0 .6rem; font-size: 1rem; display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+  .ai-fields { display: flex; gap: .5rem; margin-bottom: .55rem; flex-wrap: wrap; }
+  .ai-fields input { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .6rem;
+    font-size: .9rem; background: var(--bg); }
+  .ai-fields input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ai-key { flex: 2; min-width: 220px; }
+  .ai-model { flex: 1; min-width: 140px; }
+  /* Dropdown Kết nối AI */
+  .ch-lb { display: block; font-weight: 700; font-size: .82rem; margin: .8rem 0 .3rem; color: var(--muted); }
+  .ch-select { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: .55rem .6rem;
+    font-size: .95rem; background: var(--bg); }
+  .ch-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ch-wrap .ai-key { display: block; width: 100%; box-sizing: border-box; flex: none;
+    border: 1px solid var(--line); border-radius: 8px; padding: .55rem .6rem; font-size: .95rem; background: var(--bg); }
+  .ch-wrap .ai-key:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ch-hd { background: oklch(97% 0 0); border: 1px solid var(--line); border-radius: 10px;
+    padding: .7rem .9rem; margin: .55rem 0; }
+  .ch-hd .ch-note { margin: .5rem 0 .2rem; }
+  .ch-buoc { margin: .25rem 0 .2rem 1.1rem; padding: 0; font-size: .9rem; line-height: 1.5; }
+  .ch-buoc li { margin: .15rem 0; }
+  .ch-badge.xam { background: oklch(92% 0 0); color: oklch(45% 0 0); }
+  /* Gác cổng Hỏi AI (chưa key / backfill) */
+  .hoi-gate { display: flex; align-items: center; justify-content: center; min-height: 60vh; padding: 2rem 1rem; }
+  .gate-card { max-width: 440px; width: 100%; text-align: center; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 2rem 1.6rem;
+    box-shadow: 0 8px 30px oklch(0% 0 0 / .07); }
+  .gate-ic { font-size: 2.6rem; line-height: 1; margin-bottom: .4rem; }
+  .gate-card h2 { margin: .2rem 0 .5rem; font-size: 1.25rem; }
+  .gate-card p { color: var(--muted); font-size: .92rem; line-height: 1.55; margin: .4rem 0; }
+  .gate-card .ch-lb { text-align: left; }
+  .gate-nut { margin-top: 1rem; width: 100%; background: var(--accent); color: #fff; border: none;
+    border-radius: 10px; padding: .7rem 1rem; font-size: .98rem; font-weight: 700; cursor: pointer; }
+  .gate-nut:hover { filter: brightness(1.06); }
+  .gate-nut:disabled { opacity: .6; cursor: default; }
+  .gate-bar { height: 12px; border-radius: 999px; background: oklch(90% 0 0); overflow: hidden; margin: 1.1rem 0 .5rem; }
+  .gate-bar-in { height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s ease; }
+  .gate-num { font-size: .84rem; color: var(--muted); }
+  .ai-actions { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+  .ai-actions button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px;
+    padding: .4rem .7rem; font-size: .84rem; cursor: pointer; font-weight: 600; }
+  .ai-actions button:hover { filter: brightness(1.06); }
+  .ai-luu { background: var(--accent) !important; color: #fff; border-color: transparent !important; }
+  .ai-kq { font-size: .82rem; color: var(--muted); margin-left: .2rem; }
+  .ai-nc { margin-top: .5rem; font-size: .82rem; color: var(--muted); }
+  .ai-nc summary { cursor: pointer; }
+  .ai-nc input { margin-top: .4rem; width: 100%; max-width: 280px; border: 1px solid var(--line);
+    border-radius: 8px; padding: .4rem .55rem; font-size: .85rem; background: var(--bg); }
+
+  /* ===== Căn chỉnh & responsive (theo nguyên tắc choquen-fullstack) ===== */
+  /* Lề nội dung nhất quán + an toàn tai thỏ (không chạm sát cạnh màn trên điện thoại) */
+  header { padding-left: max(var(--space), env(safe-area-inset-left));
+           padding-right: max(var(--space), env(safe-area-inset-right)); }
+  main.wrap { padding: .4rem max(var(--space), env(safe-area-inset-right))
+              max(1rem, env(safe-area-inset-bottom)) max(var(--space), env(safe-area-inset-left)); }
+  /* Các ô trên cùng một hàng lọc PHẢI cao bằng nhau (tránh so le vài px) */
+  #f-tim, .controls select, .cfg-toggle, .controls-adv input, .controls-adv select { min-height: 34px; }
+
+  /* Điện thoại & tablet (Bootstrap lg = 992px, desktop-first) */
+  @media (max-width: 991.98px) {
+    /* Vùng chạm ngón cái ≥ 44px; chữ ô nhập ≥ 16px để iOS KHÔNG tự phóng to khi chạm */
+    .tabbar .tab, .cfg-toggle, #f-tim, .controls select, .controls label,
+    .controls-adv input, .controls-adv select, .hoi-in, .hoi-send,
+    .ai-key, .ai-luu, .ai-thu, .ai-xoa, #xong-tat-ca { min-height: 44px; }
+    input, select, textarea, button { font-size: 16px; }
+    /* Header xếp dọc: tiêu đề → tab (cuộn ngang) → nút cấu hình */
+    .brand { flex-wrap: wrap; row-gap: .5rem; }
+    .brand .tabbar { order: 3; width: 100%; margin-top: .25rem; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; flex-wrap: nowrap; scrollbar-width: none; }
+    .brand .tabbar::-webkit-scrollbar { display: none; }
+    .tabbar .tab { white-space: nowrap; flex: 0 0 auto; display: inline-flex; align-items: center; }
+    #mo-cauhinh { order: 2; }
+    /* Thanh lọc: mỗi ô giãn đầy hàng cho dễ chạm, không so le */
+    .controls > *, .controls-adv > * { flex: 1 1 100%; }
+    .controls label { flex-basis: auto; }
+    #f-tim, .controls select, .controls-adv input, .controls-adv select { min-width: 0; width: 100%; }
+    /* Ô ngày "Từ/đến" đứng riêng mỗi hàng, co được (tránh tràn ngang) */
+    .controls-adv .tu-den { flex: 1 1 100%; }
+    .controls-adv .tu-den input[type=date] { flex: 1; min-width: 0; width: 100%; }
+    .head-right { margin-left: 0; width: 100%; }
+    .head-right .cfg-toggle { flex: 1; }
+  }
+  /* Điện thoại nhỏ */
+  @media (max-width: 480px) {
+    h1 { font-size: 1.12rem; }
+    .hoi-hang { flex-wrap: wrap; }
+    .hoi-send { flex: 1 1 100%; }
+    .ai-card, .ch-card { padding: .85rem .8rem; }
+  }
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <h1>Việc cần làm</h1>
-  <p class="sub">Bóc từ tin nhắn Viber bằng AI · chỉ chạy trên máy anh</p>
-  <div class="tiles">
-    <div class="tile cao"><b id="d-cao">–</b><span>Việc gấp chưa làm</span></div>
+  <div class="brand">
+    <div class="brand-txt">
+      <h1>Trợ lý Viber</h1>
+      <p class="sub">AI local · 0 đồng</p>
+    </div>
+    <nav class="tabbar">
+      <button class="tab on" data-view="tin">🗂 Tất cả tin</button>
+      <button class="tab" data-view="viec">@ Bạn được Mention</button>
+      <button class="tab" data-view="duan" hidden>📁 Gom nhóm Viber</button>
+      <button class="tab" data-view="hoi">🤖 Hỏi AI</button>
+      <!-- Hỏi AI giờ nằm NGAY trong tab Tất cả tin + trong từng Gom nhóm Viber (dùng API key). -->
+      <button class="tab" data-view="baocao" hidden>📊 Báo cáo</button>
+    </nav>
+    <button id="mo-cauhinh" class="cfg-toggle">⚙ Cấu hình</button>
+  </div>
+  <div class="tiles" id="tiles" hidden>
+    <div class="tile cao"><b id="d-cao">–</b><span>Quá hạn chưa làm</span></div>
     <div class="tile"><b id="d-tuan">–</b><span>Việc 7 ngày qua</span></div>
     <div class="tile"><b id="d-mo">–</b><span>Cần làm</span></div>
   </div>
   <div class="controls">
-    <input id="f-tim" type="search" placeholder="🔎 Tìm người gửi / nội dung…" autocomplete="off">
+    <input id="f-tim" type="search" placeholder="🔎 Tìm nhóm / người / nội dung…" autocomplete="off">
     <select id="f-ngay">
       <option value="14">14 ngày gần đây</option>
       <option value="7">7 ngày gần đây</option>
       <option value="30">30 ngày</option>
       <option value="0">Tất cả</option>
     </select>
-    <select id="f-khan">
-      <option value="">Mọi độ khẩn</option>
-      <option value="cao">Chỉ khẩn</option>
-      <option value="vua">Chỉ vừa</option>
-      <option value="thap">Chỉ thấp</option>
-    </select>
-    <label><input type="checkbox" id="f-xong"> Hiện cả việc đã xong/bỏ</label>
+    <label class="chi-viec"><input type="checkbox" id="f-xong"> Hiện cả việc đã xong/bỏ</label>
     <span class="head-right">
-      <button id="xong-tat-ca" class="cfg-toggle">✓✓ Tất cả đã xong</button>
-      <button id="mo-cauhinh" class="cfg-toggle">⚙ Cấu hình</button>
+      <button id="xong-tat-ca" class="cfg-toggle chi-viec">✓✓ Tất cả đã xong</button>
     </span>
+  </div>
+  <div class="controls-adv chi-tin" id="loc-nang-cao">
+    <input id="f-nguoi" type="search" placeholder="👤 Lọc theo người gửi…" autocomplete="off">
+    <select id="f-loai" title="Loại nội dung">
+      <option value="">📄 Mọi loại</option>
+      <option value="text">Văn bản</option>
+      <option value="anh">🖼 Ảnh/Video</option>
+      <option value="file">📎 File</option>
+      <option value="link">🔗 Link</option>
+      <option value="call">📞 Cuộc gọi</option>
+    </select>
+    <label class="tu-den">Từ <input id="f-tu" type="date"></label>
+    <label class="tu-den">đến <input id="f-den" type="date"></label>
+    <button id="f-xoa" class="cfg-toggle" type="button" title="Xoá bộ lọc nâng cao">✕ Xoá lọc</button>
   </div>
 </div></header>
 <div id="capnhat" class="capnhat" hidden>
@@ -177,51 +678,91 @@
       <input id="c-handle" placeholder="tự dò"></label>
     <label class="fld"><span>Quét bao nhiêu ngày gần đây</span>
       <input id="c-ngay" type="number" min="1" value="14"></label>
-    <label class="fld"><span>Ngưỡng lọc <small>(càng thấp càng bắt nhiều việc)</small></span>
-      <input id="c-diem" type="number" min="1" value="6"></label>
     <label class="fld"><span>Quét lại định kỳ <small>(giây — dự phòng; tin mới vẫn hiện ngay khi Viber đổi)</small></span>
       <input id="c-quet" type="number" min="15" value="120"></label>
     <label class="fld"><span>Làm mới trang mỗi <small>(giây)</small></span>
       <input id="c-web" type="number" min="5" value="20"></label>
-    <label class="fld"><span>Gộp tin một người trong <small>(phút — tin cùng người cách nhau ≤ ngần này gộp thành 1 việc)</small></span>
-      <input id="c-gom" type="number" min="1" max="240" value="15"></label>
   </div>
 
-  <h3>Gửi email khi có việc mới <small class="muted">(tuỳ chọn — gửi qua NobleX Notify; nội dung việc sẽ rời máy)</small></h3>
-  <label class="chk"><input type="checkbox" id="c-mail-bat"> Bật gửi email</label>
-  <div class="grid">
-    <label class="fld"><span>Email nhận</span><input id="c-nhan" placeholder="sep@congty.vn"></label>
-    <label class="chk"><input type="checkbox" id="c-chikhan"> Chỉ gửi việc KHẨN</label>
-  </div>
-  <p class="hint" id="c-mk-trangthai"></p>
+
   <div class="act">
     <button id="c-luu" class="xong">💾 Lưu cấu hình</button>
-    <button id="c-thu">✉ Gửi mail thử</button>
     <span id="c-bao" class="hint"></span>
   </div>
 </section>
 </div>
-<main class="wrap"><div id="ds"></div></main>
+<main class="wrap"><div id="ds" hidden></div>
+  <div id="ds-tin"></div>
+  <div id="ds-hoi" hidden>
+    <div id="hoi-gate" class="hoi-gate" hidden></div>
+    <div class="chat2" id="hoi-chat2">
+      <aside class="chat-ben">
+        <button id="chat-moi" class="chat-moi">＋ Cuộc trò chuyện mới</button>
+        <div id="chat-ds" class="chat-ds"></div>
+      </aside>
+      <section class="chat-main">
+        <div id="chat-thread" class="chat-thread"></div>
+        <div class="chat-nhap">
+          <textarea id="chat-in" class="chat-in" rows="1" autocomplete="off"
+            placeholder="Nhắn cho AI về dữ liệu Viber của bạn… (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+          <button id="chat-send" class="chat-send" title="Gửi">➤</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div id="ds-duan" hidden></div>
+  <div id="ds-cauhinh" hidden></div>
+  <div id="ds-baocao" hidden></div>
+</main>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => (s||"").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const NHAN_LOAI = {giao_viec:"Giao việc", chi_dao:"Chỉ đạo", phe_duyet:"Phê duyệt", cam_ket:"Cam kết", yeu_cau:"Yêu cầu"};
+const LOAI_MEDIA = new Set(["photo","file","video","sticker","call","location","contact","deleted"]);
+// Badge việc trùng (cùng việc nhắc ở nhiều nhóm / nhiều lần)
+// Tạm ẩn nhãn "bản trùng" (chưa đủ giá trị: hiếm ca xuyên nhóm, nhiều nhiễu cùng nhóm).
+// Backend vẫn tính v.trung/v.trung_ds — muốn bật lại chỉ cần khôi phục hàm này.
+const trungHtml = v => '';
+// Gợi ý nhỏ cho nút mở Viber: chat 1-1 có SĐT mở thẳng được; nhóm thì phải chép tên rồi dán vào ô tìm.
+const goiYViber = v => (v.loai_chat === 'direct' && v.sdt)
+  ? `<p class="goi-y">Mở thẳng cuộc trò chuyện với người này trong Viber.</p>`
+  : `<p class="goi-y">Viber không mở thẳng nhóm được — nút này <b>chép tên nhóm</b> và mở Viber, anh chỉ việc <b>dán vào ô tìm 🔍</b> để vào đúng nhóm.</p>`;
+const hanHtml = v => {
+  if (v.qua_han) return `<span class="han quahan">⚠ Quá hạn ${esc(v.han_ngay)}</span>`;
+  if (v.han_hom_nay) return `<span class="han homnay">⏰ Hạn hôm nay</span>`;
+  if (v.han_ngay) return `<span class="han">⏰ ${esc(v.han_ngay)}</span>`;
+  if (v.han) return `<span class="han">⏰ ${esc(v.han)}</span>`;
+  return "";
+};
+const nguoiHtml = v => {
+  if (v.loai_viec && v.loai_viec !== 'tra_loi' && v.loai_viec !== 'khac' && (v.nguoi_giao || v.nguoi_nhan))
+    return `<span>👤 ${esc(v.nguoi_giao||'?')} → ${esc(v.nguoi_nhan||'?')}</span>`;
+  return `<span>👤 ${esc(v.nguoi_nho)}</span>`;
+};
 
 let daBiet = null;   // Set token việc ĐANG MỞ đã biết; null = lần nạp đầu (chưa báo)
 let kyTruoc = "";    // chữ ký dữ liệu → chỉ vẽ lại khi có thay đổi (tránh giật)
+let cheDo = "tin";   // mặc định mở tab "Tất cả tin"; "viec" = bảng Việc (lọc+AI)
 
 async function tai(nenLai = false) {
-  const ngay = $("#f-ngay").value, khan = $("#f-khan").value, xong = $("#f-xong").checked ? 1 : 0;
+  const ngay = $("#f-ngay").value, xong = $("#f-xong").checked ? 1 : 0;
   let viec, dem;
   try {
-    const r = await fetch(`/api/viec?ngay=${ngay}&khan=${khan}&xong=${xong}`);
-    ({ viec, dem } = await r.json());
+    // Mention = tin @tag LẤY THẲNG từ tin gốc (luật bi_tag), không qua bóc việc.
+    const r = await fetch(`/api/mention?ngay=${ngay}&xong=${xong}`);
+    ({ viec } = await r.json());
   } catch (_) { return; }  // mất kết nối tạm → bỏ qua vòng này
-  $("#d-cao").textContent = dem.cao_mo; $("#d-tuan").textContent = dem.tuan;
-  $("#d-mo").textContent = dem.mo;
-  caoHienTai = dem.cao_mo; capNhatTieuDe();
+
+  // Backend đã lọc chỉ nhóm; mỗi dòng là một lần bị @tag.
+  const viecNhom = viec;
+
+  // Đếm lần nhắc chưa xử lý (mention không có "hạn" nên không có quá hạn).
+  const mo = viecNhom.filter(v => v.trang_thai === "mo");
+  const demN = { mo: mo.length };
+  caoHienTai = 0; capNhatTieuDe();
 
   // Phát hiện việc MỚI (đang mở) để đẩy thông báo
-  const moTokens = new Set(viec.filter(v => v.trang_thai === "mo").map(v => v.token));
+  const moTokens = new Set(mo.map(v => v.token));
   if (daBiet !== null && !nenLai) {
     const moi = [...moTokens].filter(t => !daBiet.has(t));
     if (moi.length) thongBao(moi.length);
@@ -231,56 +772,153 @@ async function tai(nenLai = false) {
   // Lọc theo từ khoá (người gửi / nội dung / việc / nhóm) — ngay tại trình duyệt
   const tim = ($("#f-tim").value || "").trim().toLowerCase();
   const hienThi = tim
-    ? viec.filter(v => [v.nguoi_nho, v.noi_dung, v.viec, v.ten_chat]
+    ? viecNhom.filter(v => [v.nguoi_nho, v.noi_dung, v.viec, v.ten_chat]
         .some(x => (x || "").toLowerCase().includes(tim)))
-    : viec;
+    : viecNhom;
 
-  const ky = JSON.stringify(hienThi.map(v => [v.token, v.trang_thai, v.thoi_gian])) + "|" + JSON.stringify(dem) + "|" + tim;
+  const ky = JSON.stringify(hienThi.map(v => [v.token, v.trang_thai, v.thoi_gian])) + "|" + JSON.stringify(demN) + "|" + tim;
   if (ky === kyTruoc) return;   // không đổi → khỏi vẽ lại
   kyTruoc = ky;
 
-  const ds = $("#ds");
-  if (!hienThi.length) {
-    ds.innerHTML = tim
-      ? `<p class="trong">Không có việc nào khớp “${esc(tim)}” 🔎</p>`
-      : '<p class="trong">Không có việc nào khớp bộ lọc 🎉</p>';
-    return;
-  }
-  ds.innerHTML = hienThi.map(v => `
-    <article class="viec ${v.do_khan} ${v.trang_thai}" data-token="${v.token}">
+  viecData = hienThi;
+  veViec();
+}
+
+// ---- Tab "Nhắc việc": 2 cột như tab Tất cả tin ----
+let viecData = [];       // mention đang hiển thị (đã lọc)
+let mentionChon = null;  // token của lần mention đang xem (null = chưa chọn)
+
+function _theViec(v) {
+  return `
+    <article class="viec ${v.trang_thai} ${v.qua_han ? 'quahan' : ''}" data-token="${v.token}">
       <div class="top">
         <p class="txt">${esc(v.viec)}</p>
-        <span class="badge ${v.do_khan}">${v.do_khan}</span>
+        ${NHAN_LOAI[v.loai_viec] ? `<span class="badge loai">${NHAN_LOAI[v.loai_viec]}</span>` : ""}
+        ${trungHtml(v)}
       </div>
       <p class="meta">
-        <span>👤 ${esc(v.nguoi_nho)}</span>
-        <span>💬 ${esc(v.ten_chat)}</span>
+        ${nguoiHtml(v)}
         <span>🕒 ${esc(v.thoi_gian)}</span>
-        ${v.han ? `<span class="han">⏰ ${esc(v.han)}</span>` : ""}
+        ${hanHtml(v)}
       </p>
       <p class="goc">“${esc(v.noi_dung)}”</p>
       <div class="act">
-        <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">${(v.loai_chat === 'direct' && v.sdt) ? '📲 Mở Viber' : '📋 Chép tên để tìm'}</button>
+        <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">${(v.loai_chat === 'direct' && v.sdt) ? '📲 Mở Viber' : '📋 Chép tên & mở Viber'}</button>
         <button class="xong" data-tt="xong">✓ Xong</button>
         <button class="bo" data-tt="bo">Bỏ qua</button>
         ${v.trang_thai !== 'mo' ? '<button data-tt="mo">↺ Mở lại</button>' : ''}
       </div>
-    </article>`).join("");
+      ${goiYViber(v)}
+    </article>`;
+}
+
+let sigViecList = "", sigViecView = "", mtTruoc = null;  // chữ ký đã vẽ + mention đã chọn
+function veViec() {
+  const ds = $("#ds");
+  const data = viecData;
+  if (!data.length) {
+    const tim = ($("#f-tim").value || "").trim();
+    sigViecList = sigViecView = "";
+    ds.innerHTML = `<p class="trong">${tim ? `Không có việc nhóm nào khớp “${esc(tim)}” 🔎` : "Chưa có việc nhóm trong khoảng này — thử chọn “Tất cả” ở bộ lọc ngày 📅"}</p>`;
+    return;
+  }
+  if (mentionChon && !data.some(v => v.token === mentionChon)) mentionChon = null;
+
+  // CỘT TRÁI: danh sách PHẲNG — mỗi lần mention 1 dòng tự đủ (có tên nhóm),
+  // mới nhất lên trên; cùng một nhóm sẽ lặp lại nhiều dòng là đúng.
+  const dsMention = data.slice().sort((a, b) => (b.thoi_gian || "").localeCompare(a.thoi_gian || ""));
+  const listHTML = dsMention.map(v => {
+    const cau = (v.noi_dung || v.viec || "").replace(/[⁦-⁩‪-‬]/g, "").replace(/\s+/g, " ").trim();
+    const ng = esc(v.nguoi_nho || v.nguoi_giao || "?");
+    const icon = v.loai_chat === "direct" ? "👤" : "👥";
+    const han = hanHtml(v);
+    return `
+      <div class="mt-row ${v.trang_thai === 'mo' ? 'mo' : ''} ${mentionChon === v.token ? 'on' : ''} ${v.qua_han ? 'quahan' : ''}" data-mtk="${v.token}">
+        <div class="mt-top"><span class="mt-grpname">${icon} <span>${esc(v.ten_chat)}</span></span>${han ? `<span class="mt-when">${han}</span>` : ""}</div>
+        <div class="mt-who">👤 ${ng} · 🕒 ${esc((v.thoi_gian || "").slice(5, 16))}</div>
+        <div class="mt-snip">${NHAN_LOAI[v.loai_viec] ? `<b class="mt-loai">${NHAN_LOAI[v.loai_viec]}</b> ` : ""}${esc(cau.slice(0, 100))}</div>
+      </div>`;
+  }).join("");
+
+  // CỘT PHẢI: mention đang chọn → 1 hội thoại (căn + bôi vàng); chưa chọn → gợi ý
+  const v = data.find(x => x.token === mentionChon);
+  const viewHTML = !v
+    ? `<div class="vb-trong">👈 Chọn một lần nhắc bên trái để xem cả hội thoại</div>`
+    : `<div class="thread-top"><b>${v.loai_chat === "direct" ? "👤" : "👥"} ${esc(v.ten_chat)}</b><span class="sl">${hanHtml(v) || ("🕒 " + esc(v.thoi_gian))}</span></div>
+       <div class="mt-viec">
+         <span class="badge loai">@ Được nhắc</span>
+         <b class="nc-viec">${esc((v.noi_dung || "").replace(/[⁦-⁩‪-‬]/g, "").replace(/\s+/g, " ").trim().slice(0, 160))}</b>
+       </div>
+       <div class="thread mt-thread" data-tk="${v.token}"><p class="nc-dang">Đang lấy hội thoại…</p></div>
+       <div class="act">
+         <button class="viber" data-chat="${esc(v.ten_chat)}" data-loai="${esc(v.loai_chat||'')}" data-sdt="${esc(v.sdt||'')}">${(v.loai_chat === 'direct' && v.sdt) ? '📲 Mở Viber' : '📋 Chép tên & mở Viber'}</button>
+         <button class="xong" data-tt="xong">✓ Xong</button>
+         <button class="bo" data-tt="bo">Bỏ qua</button>
+         ${v.trang_thai !== 'mo' ? '<button data-tt="mo">↺ Mở lại</button>' : ''}
+       </div>
+       ${goiYViber(v)}`;
+
+  // Dựng khung 2 cột MỘT LẦN; các nhịp sau chỉ cập nhật phần nào đổi → không giật.
+  if (!$("#viec-list")) {
+    sigViecList = sigViecView = "";
+    ds.innerHTML = `<div class="vb-wrap">
+      <div class="vb-list" id="viec-list"></div>
+      <div class="vb-view" id="viec-view"></div>
+    </div>`;
+  }
+  // Cột trái: chỉ vẽ lại khi danh sách đổi, giữ nguyên chỗ cuộn.
+  const list = $("#viec-list");
+  if (sigViecList !== listHTML) {
+    const top = list.scrollTop;
+    sigViecList = listHTML;
+    list.innerHTML = listHTML;
+    list.scrollTop = top;
+  }
+  // Cột phải: chỉ vẽ lại khi đổi mention / đổi dữ liệu; vẽ xong thì nạp hội thoại + căn tin vàng.
+  mtTruoc = mentionChon;
+  const view = $("#viec-view");
+  if (sigViecView !== viewHTML) {
+    sigViecView = viewHTML;
+    view.innerHTML = viewHTML;
+    const el = view.querySelector(".mt-thread[data-tk]");
+    if (el) _napMotThread(el, true, 400, 400);
+  }
+}
+
+// Nạp ngữ cảnh cho MỘT thread: truoc/sau tin quanh chỗ nhắc, căn tin vàng vào giữa.
+async function _napMotThread(el, canGiua, truoc, sau) {
+  try {
+    const d = await (await fetch(`/api/ngu-canh?token=${el.dataset.tk}&truoc=${truoc}&sau=${sau}`)).json();
+    el.innerHTML = d.tin.length ? d.tin.map(x => `
+      <div class="msg ${x.gui_di ? 'toi' : ''} ${x.la_moc ? 'moc' : ''} ${LOAI_MEDIA.has(x.loai) ? 'media' : ''}">
+        ${x.gui_di ? '' : `<span class="ten">${esc(x.nguoi_gui)}</span>`}
+        <span class="bong">${esc(x.noi_dung)}</span>
+        <span class="gio">${esc((x.thoi_gian || '').slice(11, 16))}</span>
+      </div>`).join("") : `<p class="nc-dang">(không có ngữ cảnh)</p>`;
+    // Căn tin được nhắc (đã bôi vàng) vào giữa KHUNG (không kéo cả trang).
+    const moc = el.querySelector(".msg.moc");
+    if (moc && canGiua) {
+      const rEl = el.getBoundingClientRect(), rM = moc.getBoundingClientRect();
+      el.scrollTop += (rM.top - rEl.top) - (el.clientHeight - rM.height) / 2;
+    }
+  } catch (_) {}
 }
 
 $("#ds").addEventListener("click", async e => {
+  // Chọn một lần mention ở cột trái → hiện hội thoại bên phải
+  const row = e.target.closest(".mt-row[data-mtk]");
+  if (row) { mentionChon = row.dataset.mtk; veViec(); return; }
   const vb = e.target.closest("button.viber");
   if (vb) { moViber(vb, vb.dataset.chat, vb.dataset.loai, vb.dataset.sdt); return; }
   const b = e.target.closest("button[data-tt]"); if (!b) return;
-  const token = b.closest(".viec").dataset.token;
   await fetch("/api/trangthai", { method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({ token: token, trang_thai: b.dataset.tt }) });
+    body: JSON.stringify({ token: mentionChon, trang_thai: b.dataset.tt }) });
   tai();
 });
 
-// Đánh dấu TẤT CẢ việc đang hiển thị (đang mở) là đã xong.
+// Đánh dấu TẤT CẢ mention đang hiển thị (đang mở) là đã xong.
 $("#xong-tat-ca").addEventListener("click", async () => {
-  const tokens = [...document.querySelectorAll(".viec.mo")].map(c => c.dataset.token);
+  const tokens = [...document.querySelectorAll(".mt-row.mo")].map(c => c.dataset.mtk);
   if (!tokens.length) { alert("Không có việc đang mở nào trong danh sách."); return; }
   if (!confirm(`Đánh dấu ${tokens.length} việc đang hiển thị là ĐÃ XONG?`)) return;
   await fetch("/api/xong-tat-ca", { method: "POST",
@@ -298,16 +936,17 @@ async function moViber(btn, ten, loai, sdt) {
     bao("📲 Đang mở Viber…");
     return;
   }
-  // Nhóm (không mở trực tiếp bằng link được): chép tên để dán vào ô tìm của Viber
+  // Nhóm (Viber không có link mở thẳng): chép tên + tự bật Viber lên để anh Cmd+V vào ô Tìm.
   try { await navigator.clipboard.writeText(ten || ""); } catch (_) {}
-  bao("✓ Đã chép tên nhóm — mở Viber, dán vào ô tìm");
+  try { await fetch("/api/mo-viber", { method: "POST" }); } catch (_) {}
+  bao("✓ Đã mở Viber + chép tên — dán (Ctrl/Cmd+V) vào ô Tìm");
 }
 
 // ---- Tiêu đề tab: luôn hiện số việc KHẨN đang mở ----
 let caoHienTai = 0;
 let nhayHen = null;   // bộ đếm nhấp nháy tiêu đề đang chạy
 function capNhatTieuDe() {
-  document.title = (caoHienTai > 0 ? `🔴 ${caoHienTai} khẩn · ` : "") + "Việc cần làm";
+  document.title = (caoHienTai > 0 ? `🔴 ${caoHienTai} quá hạn · ` : "") + "Việc cần làm";
 }
 
 // ---- Tiếng "ting" (WebAudio, không cần file) ----
@@ -373,12 +1012,1037 @@ async function datLamMoi() {
   let giay = 20;
   try { giay = (await (await fetch("/api/cau-hinh")).json()).web_lam_moi_giay || 20; } catch (_) {}
   if (henGio) clearInterval(henGio);
-  henGio = setInterval(() => tai(), Math.max(5, giay) * 1000);
+  henGio = setInterval(nhip, Math.max(5, giay) * 1000);
 }
 
+// ---- Tab "Tất cả tin": DANH SÁCH chat → mở xem tin (giống Viber) ----
+let chatDangXem = null;  // {chat_id, ten_chat} khi đang mở 1 cuộc trò chuyện
+
+let cuonThread = null;  // nhớ vị trí cuộn của khung chat trước khi vẽ lại
+let sigList = "", sigThread = "";  // chữ ký HTML đã vẽ — chỉ vẽ lại khi đổi
+async function taiTin(tuDong) {
+  const ngay = $("#f-ngay").value, tim = ($("#f-tim").value || "").trim();
+  // Nhớ chỗ anh đang cuộn (danh sách + nội dung) để khôi phục sau khi vẽ lại.
+  const listCu = $("#vb-list"); const listTop = listCu ? listCu.scrollTop : 0;
+  const thCu = document.querySelector("#vb-view .thread");
+  cuonThread = thCu
+    ? { top: thCu.scrollTop, ganDay: thCu.scrollHeight - thCu.scrollTop - thCu.clientHeight < 40 }
+    : null;
+  let chat;
+  try {
+    const r = await fetch(`/api/cac-chat?ngay=${ngay}&tim=${encodeURIComponent(tim)}`);
+    ({ chat } = await r.json());
+  } catch (_) { return; }
+  const ds = $("#ds-tin");
+  // Dựng khung 2 cột kiểu Viber MỘT LẦN (trái = danh sách, phải = nội dung).
+  // Các nhịp sau chỉ cập nhật phần nào đổi → không vẽ lại cả khung → không giật.
+  if (!$("#vb-list")) {
+    ds.innerHTML = `<div class="vb-wrap">
+      <div class="vb-list" id="vb-list"></div>
+      <div class="vb-view" id="vb-view"><p class="vb-trong">Chọn một cuộc trò chuyện bên trái 👈</p></div>
+    </div>`;
+  }
+  const list = $("#vb-list");
+  const listHTML = !chat.length
+    ? `<p class="trong">Không có cuộc trò chuyện${tim ? ` khớp “${esc(tim)}”` : ""} 🔎</p>`
+    : chat.map(c => `
+      <div class="chat-row" data-chat="${c.chat_id}" data-ten="${esc(c.ten_chat||'')}">
+        <div class="ava">${c.loai_chat === 'direct' ? '👤' : '👥'}</div>
+        <div class="ct">
+          <p class="hang1"><b>${esc(c.ten_chat||'(không tên)')}</b><span class="luc">${esc((c.tin_cuoi_luc||'').slice(5,16))}</span></p>
+          <p class="hang2"><span class="prev">${esc((c.tin_cuoi||'').slice(0,60))}</span><span class="dem">${c.so_tin}</span></p>
+        </div>
+      </div>`).join("");
+  // Chỉ ghi lại DOM khi danh sách thực sự đổi.
+  if (sigList !== listHTML) {
+    sigList = listHTML;
+    list.innerHTML = listHTML;
+    list.scrollTop = listTop;  // khôi phục vị trí cuộn của danh sách
+  }
+  // Khung phải: đang mở cuộc → thread; có bất kỳ bộ lọc → kết quả tin khớp; còn lại → lời nhắc.
+  const loc = docLocNangCao();
+  const coLoc = tim || loc.nguoi || loc.loai || loc.tu || loc.den;
+  if (chatDangXem) { moThread(chatDangXem.chat_id, chatDangXem.ten_chat, tuDong, chatDangXem.token_moc); }
+  else if (coLoc) { sigHoiTin = ""; timTinNhan(tim, ngay, loc); }
+  else if (sigHoiTin) { /* đang hiện kết quả Hỏi AI ở khung phải → giữ nguyên, không ghi đè */ }
+  else if (sigThread !== "" || sigTimTin !== "") {
+    sigThread = ""; sigTimTin = "";
+    const view = $("#vb-view");
+    if (view) view.innerHTML = `<p class="vb-trong">Chọn một cuộc trò chuyện bên trái 👈 hoặc gõ từ khoá / lọc người · loại · ngày để tìm trong toàn bộ tin nhắn 🔎</p>`;
+  }
+}
+
+// Đọc bộ lọc nâng cao (người gửi, loại nội dung, khoảng ngày) của tab Tất cả tin.
+function docLocNangCao() {
+  return {
+    nguoi: ($("#f-nguoi")?.value || "").trim(),
+    loai: $("#f-loai")?.value || "",
+    tu: $("#f-tu")?.value || "",
+    den: $("#f-den")?.value || "",
+  };
+}
+const BADGE_LOAI = { photo: "🖼 Ảnh", video: "🎬 Video", file: "📎 File", link: "🔗 Link", call: "📞 Gọi", sticker: "😊 Sticker", deleted: "🗑 Đã xoá", location: "📍 Vị trí", contact: "📇 Danh thiếp" };
+
+// Tìm toàn văn tin nhắn (FTS5) → hiện kết quả ở khung phải, bấm để mở đúng nhóm.
+let sigTimTin = "";
+let sigHoiTin = "";   // đang hiện kết quả Hỏi AI ở khung phải (giữ, không cho auto-refresh ghi đè)
+// Bôi vàng đoạn trích (FTS canh quanh từ khoá bằng «»); dùng chung cho tìm kiếm & Hỏi AI.
+const noiBatTim = s => esc(s || "").replace(/«/g, "<mark>").replace(/»/g, "</mark>");
+// Một thẻ kết quả tin — DÙNG CHUNG cho tìm kiếm FTS và phần tin liên quan của Hỏi AI.
+function timKqItem(t) {
+  const badge = (t.loai && t.loai !== 'text') ? `<span class="tk-loai">${BADGE_LOAI[t.loai] || t.loai}</span>` : "";
+  const than = noiBatTim(t.doan) || (badge ? "" : '<i>(không có chữ)</i>');
+  return `
+    <div class="tim-kq" data-chat="${t.chat_id}" data-ten="${esc(t.ten_chat || '')}" data-token="${t.token}">
+      <p class="tk-top"><b>${t.loai_chat === 'direct' ? '👤' : '👥'} ${esc(t.ten_chat || '(không tên)')}</b>
+        <span class="tk-luc">${esc((t.thoi_gian || '').slice(0, 16))}</span></p>
+      <p class="tk-doan">${t.gui_di ? '<i>(bạn)</i> ' : (t.nguoi_gui ? `<i>${esc(t.nguoi_gui)}:</i> ` : '')}${badge}${than}</p>
+    </div>`;
+}
+
+async function timTinNhan(tim, ngay, loc) {
+  const view = $("#vb-view");
+  if (!view) return;
+  loc = loc || { nguoi: "", loai: "", tu: "", den: "" };
+  const p = new URLSearchParams({ q: tim, ngay: ngay || 0 });
+  if (loc.nguoi) p.set("nguoi", loc.nguoi);
+  if (loc.loai) p.set("loai", loc.loai);
+  if (loc.tu) p.set("tu", loc.tu);
+  if (loc.den) p.set("den", loc.den);
+  let tin;
+  try { ({ tin } = await (await fetch(`/api/tim-tin?${p}`)).json()); }
+  catch (_) { return; }
+  const html = tin.length ? tin.map(timKqItem).join("")
+    : `<p class="trong">Không tìm thấy tin nào khớp bộ lọc 🔎</p>`;
+  const mota = [tim ? `“${esc(tim)}”` : "", loc.nguoi ? `👤 ${esc(loc.nguoi)}` : "",
+    loc.loai ? (BADGE_LOAI[loc.loai] || (loc.loai === 'anh' ? '🖼 Ảnh/Video' : loc.loai)) : "",
+    (loc.tu || loc.den) ? `📅 ${esc(loc.tu || '…')}→${esc(loc.den || '…')}` : ""].filter(Boolean).join(" · ");
+  const sig = tim + "|" + JSON.stringify(loc) + "|" + tin.length + "|" + (tin[0]?.token || "");
+  if (sigTimTin === sig) return;   // không đổi → khỏi vẽ lại (tránh giật khi tự làm mới)
+  sigTimTin = sig; sigThread = "";
+  // Kèm dải "kết quả ở những nhóm nào" (gom theo nhóm + số tin khớp) khi có kết quả.
+  const bandHtml = tin.length ? await daiNhomKhop(tim, ngay, loc) : "";
+  view.innerHTML = `
+    <div class="thread-top"><b>🔎 ${tin.length} tin khớp${tin.length >= 80 ? '+' : ''}</b>
+      <span class="tt-goiy" style="margin:0">${mota ? mota + ' · ' : ''}Bấm một tin để mở nhóm đó</span></div>
+    ${bandHtml}
+    <div class="tim-ds">${html}</div>`;
+}
+
+async function moThread(chatId, ten, tuDong, tokenMoc) {
+  sigHoiTin = "";   // mở một nhóm → rời khỏi trạng thái kết quả Hỏi AI
+  chatDangXem = { chat_id: chatId, ten_chat: ten, token_moc: tokenMoc || null };
+  document.querySelectorAll("#vb-list .chat-row").forEach(r =>
+    r.classList.toggle("on", +r.dataset.chat === chatId));
+  const ngay = $("#f-ngay").value;
+  let d;
+  try { d = await (await fetch(`/api/chat-tin?chat=${chatId}&ngay=${ngay}`)).json(); }
+  catch (_) { return; }
+  const view = $("#vb-view");
+  if (!view) return;
+  const dong = d.tin.map(t => {
+    const ts = t.thoi_gian || '';
+    const ngayT = ts.slice(0, 10);                 // yyyy-mm-dd
+    const gio = ts.slice(11, 16);
+    const nhan = ngayT ? `${ngayT.split('-').reverse().join('/')} ${gio}` : gio;  // mọi tin đều có ngày
+    return `
+    <div class="msg ${t.gui_di ? 'toi' : ''} ${LOAI_MEDIA.has(t.loai) ? 'media' : ''}">
+      ${t.gui_di ? '' : `<span class="ten">${esc(t.nguoi_gui)}</span>`}
+      <span class="bong">${esc(t.noi_dung)}</span>
+      <span class="gio">${esc(nhan)}</span>
+    </div>`;
+  }).join("");
+  const tenC = d.ten_chat || ten;
+  const lc = docLocNangCao();                        // mở từ kết quả tìm → cho nút quay lại
+  const coTim = ($("#f-tim").value || "").trim() || lc.nguoi || lc.loai || lc.tu || lc.den;
+  const viewHTML = `
+    <div class="thread-top">
+      ${coTim ? `<button class="quay-tim" title="Quay lại danh sách kết quả tìm">← Kết quả tìm</button>` : ""}
+      <b>${d.loai_chat === 'direct' ? '👤' : '👥'} ${esc(tenC)}</b>
+      <span class="tt-phai">
+        <span class="sl">${d.tin.length} tin</span>
+        <button class="viber" data-chat="${esc(tenC)}" data-loai="${esc(d.loai_chat||'')}" data-sdt="${esc(d.sdt||'')}">${(d.loai_chat === 'direct' && d.sdt) ? '📲 Mở Viber' : '📋 Chép tên & mở Viber'}</button>
+      </span>
+    </div>
+    <div class="tt-goiy">${goiYViber(d)}</div>
+    <div class="thread"${tokenMoc ? ` data-tk="${tokenMoc}"` : ""}>${tokenMoc ? '<p class="nc-dang">Đang tải hội thoại…</p>' : (dong || '<p class="trong">Trống</p>')}</div>`;
+  // Chữ ký gồm cả chat đang xem → đổi nhóm/đổi nội dung mới vẽ lại.
+  const sig = chatId + "|" + viewHTML;
+  if (sigThread === sig) return;  // không đổi → khỏi đụng DOM → không giật
+  sigThread = sig;
+  view.innerHTML = viewHTML;
+  const th = view.querySelector(".thread");
+  if (tokenMoc) {
+    // Mở từ kết quả tìm → nạp ngữ cảnh quanh tin khớp, cuộn tới + bôi vàng.
+    if (th) _napMotThread(th, true, 400, 400);
+  } else if (th) {
+    // Tự làm mới + anh đang cuộn đọc giữa chừng → giữ nguyên chỗ cũ.
+    // Bấm mở mới, hoặc đang sát đáy → nhảy xuống đáy để thấy tin mới nhất.
+    if (tuDong && cuonThread && !cuonThread.ganDay) th.scrollTop = cuonThread.top;
+    else th.scrollTop = th.scrollHeight;
+  }
+}
+
+// ---- Tab "Gom nhóm Viber": gom nhiều nhóm thành 1 gom nhóm Viber, xem công việc theo gom nhóm Viber ----
+let daChon = null;      // id gom nhóm Viber đang mở; null = chưa chọn
+let moGanNhom = false;  // đang mở bảng chọn nhóm để gắn?
+
+function _oThongKe(d) {
+  return `<div class="da-tk">
+    <span class="da-o"><b>${d.tong || 0}</b> việc</span>
+    <span class="da-o mo"><b>${d.mo || 0}</b> đang mở</span>
+    <span class="da-o ${d.qua_han ? 'qh' : ''}"><b>${d.qua_han || 0}</b> quá hạn</span>
+  </div>`;
+}
+
+async function taiDuAn() {
+  const ds = $("#ds-duan");
+  let list;
+  try { ({ du_an: list } = await (await fetch("/api/du-an")).json()); }
+  catch (_) { return; }
+  if (daChon && !list.some(x => x.id === daChon)) daChon = null;
+  const rows = list.length ? list.map(p => `
+    <div class="chat-row ${daChon === p.id ? 'on' : ''}" data-da="${p.id}">
+      <div class="ava">📁</div>
+      <div class="ct">
+        <p class="hang1"><b>${esc(p.ten)}</b><span class="dem">${p.so_nhom} nhóm</span></p>
+        <p class="hang2"><span class="prev">${p.qua_han ? `⚠ ${p.qua_han} quá hạn · ` : ''}${p.mo} việc đang mở</span></p>
+      </div>
+    </div>`).join("")
+    : `<p class="trong" style="padding:1rem">Chưa có gom nhóm Viber nào. Bấm “＋ Tạo gom nhóm Viber” để bắt đầu.</p>`;
+  ds.innerHTML = `
+    <div class="da-gioithieu">
+      <b>📁 Gom nhóm Viber để làm gì?</b>
+      <p>Gom nhiều <b>nhóm Viber liên quan</b> vào một gom nhóm Viber, để xem <b>tổng công việc của cả gom nhóm Viber</b>
+      (đang mở, quá hạn) ở một chỗ — thay vì phải mở từng nhóm rời rạc.
+      VD: gom nhóm Viber “SSG 2027” gom nhóm kỹ thuật + kinh doanh + phần cứng của cùng công trình.</p>
+      <p class="da-buoc"><span>① Tạo gom nhóm Viber</span><span>② Gắn các nhóm liên quan</span><span>③ Xem bảng điều hành &amp; việc của cả gom nhóm Viber</span></p>
+    </div>
+    <div class="vb-wrap">
+    <div class="vb-list" id="duan-list">
+      <button id="da-tao" class="da-tao">＋ Tạo gom nhóm Viber</button>
+      ${rows}
+    </div>
+    <div class="vb-view" id="duan-view"><p class="vb-trong">👈 Chọn một gom nhóm Viber để xem tổng việc &amp; các nhóm, hoặc bấm “＋ Tạo gom nhóm Viber” để bắt đầu.</p></div>
+  </div>`;
+  if (daChon) moDuAn(daChon);
+}
+
+async function moDuAn(id) {
+  daChon = id;
+  document.querySelectorAll("#duan-list .chat-row").forEach(r =>
+    r.classList.toggle("on", +r.dataset.da === id));
+  let d;
+  try { d = await (await fetch(`/api/du-an/chi-tiet?id=${id}`)).json(); }
+  catch (_) { return; }
+  const view = $("#duan-view");
+  if (!view || d.loi) { if (view) view.innerHTML = `<p class="vb-trong">${esc(d?.loi || 'Lỗi tải gom nhóm Viber')}</p>`; return; }
+
+  // Bảng số gom nhóm Viber — TÍNH BẰNG CODE (chắc chắn), không qua AI
+  const tq = d.tong_quan || { mo: 0, qua_han: 0, xong: 0, so_nhom: 0, nhom_im: [] };
+  const imHtml = (tq.nhom_im && tq.nhom_im.length)
+    ? `<div class="da-im">😴 <b>${tq.nhom_im.length} nhóm im lặng</b>: ${tq.nhom_im.slice(0, 4).map(x => `${esc(x.ten_chat || '?')} (${x.ngay}n)`).join(' · ')}${tq.nhom_im.length > 4 ? ' …' : ''}</div>`
+    : '';
+  const bangSo = `
+    <div class="da-dash">
+      <span class="da-o mo"><b>${tq.mo}</b> đang mở</span>
+      <span class="da-o ${tq.qua_han ? 'qh' : ''}"><b>${tq.qua_han}</b> quá hạn</span>
+      <span class="da-o ok"><b>${tq.xong}</b> đã xong</span>
+      <span class="da-o"><b>${tq.so_nhom}</b> nhóm</span>
+    </div>
+    ${imHtml}
+    <div class="da-aikhu" hidden><!-- Tắt Qwen: bỏ 'hidden' để bật lại nhận định AI -->
+      <button id="da-nhandinh" class="da-aibtn" data-id="${d.du_an.id}">✨ Qwen nhận định gom nhóm Viber</button>
+      <div id="da-ai-kq" class="da-ai-kq" hidden></div>
+    </div>`;
+  const nhomHtml = d.nhom.length ? d.nhom.map(n => `
+    <div class="da-nhom">
+      <span class="da-nhom-ten">👥 ${esc(n.ten_chat || '(không tên)')}</span>
+      <span class="da-nhom-dem">${n.qua_han ? `<span class="qh">⚠ ${n.qua_han}</span> ` : ''}${n.mo} mở / ${n.tong}${(n.im_lang_ngay != null && n.im_lang_ngay >= 7) ? ` · 😴 ${n.im_lang_ngay}n` : ''}</span>
+      <button class="da-go" data-go="${n.chat_id}" title="Gỡ nhóm khỏi gom nhóm Viber">✕</button>
+    </div>`).join("")
+    : `<p class="da-trong">Chưa gắn nhóm nào. Bấm “＋ Gắn nhóm”.</p>`;
+
+  const viecHtml = d.viec.length ? d.viec.map(_theViec).join("")
+    : `<p class="da-trong">Không có việc đang mở trong gom nhóm Viber.</p>`;
+
+  view.innerHTML = `
+    <div class="thread-top">
+      <b>📁 ${esc(d.du_an.ten)}</b>
+      <span class="tt-phai">
+        <button class="da-sua" data-sua="${d.du_an.id}">✎ Sửa</button>
+        <button class="da-xoa" data-xoa="${d.du_an.id}">🗑 Xoá</button>
+      </span>
+    </div>
+    <div class="da-noidung">
+      ${d.du_an.mo_ta ? `<p class="da-mota">${esc(d.du_an.mo_ta)}</p>` : ''}
+      ${bangSo}
+      ${hopHoiHTML(d.du_an.id)}
+      <div class="da-muc">
+        <h4>Nhóm trong gom nhóm Viber
+          <button id="da-goiy" class="da-them da-goiy-btn">✨ Tự động gợi ý</button>
+          <button id="da-them-nhom" class="da-them">＋ Gắn nhóm</button></h4>
+        <div id="da-ds-nhom">${nhomHtml}</div>
+        <div id="da-chon-nhom" ${moGanNhom ? '' : 'hidden'}></div>
+      </div>
+      <div class="da-muc">
+        <h4>Việc đang mở (${d.viec.length})</h4>
+        <div class="viec-cards">${viecHtml}</div>
+      </div>
+    </div>`;
+  if (moGanNhom) _veChonNhom();
+}
+
+async function _veChonNhom(tim = "") {
+  const hop = $("#da-chon-nhom");
+  if (!hop) return;
+  hop.hidden = false;
+  let list;
+  try { ({ nhom: list } = await (await fetch(`/api/du-an/nhom-chua-gan?tim=${encodeURIComponent(tim)}`)).json()); }
+  catch (_) { return; }
+  const rows = list.length ? list.map(n => `
+    <div class="da-nhom">
+      <span class="da-nhom-ten">👥 ${esc(n.ten_chat || '(không tên)')}</span>
+      <span class="da-nhom-dem">${n.so_viec} việc</span>
+      <button class="da-add" data-add="${n.chat_id}" title="Gắn vào gom nhóm Viber">＋</button>
+    </div>`).join("")
+    : `<p class="da-trong">Không còn nhóm chưa gắn${tim ? ` khớp “${esc(tim)}”` : ''}.</p>`;
+  hop.innerHTML = `
+    <div class="da-chon-top">
+      <input id="da-tim-nhom" type="text" autocomplete="off" placeholder="🔎 Tìm nhóm để gắn…" value="${esc(tim)}">
+      <button id="da-dong-chon">Đóng</button>
+    </div>
+    <div class="da-chon-ds">${rows}</div>`;
+  const inp = $("#da-tim-nhom");
+  if (inp && tim) { inp.focus(); inp.setSelectionRange(tim.length, tim.length); }
+}
+
+async function _veGoiY() {
+  const hop = $("#da-chon-nhom");
+  if (!hop) return;
+  hop.hidden = false;
+  hop.innerHTML = `<p class="da-trong">✨ Đang quét nhóm theo tên &amp; nội dung tin…</p>`;
+  let list;
+  try { ({ nhom: list } = await (await fetch(`/api/du-an/goi-y-nhom?id=${daChon}`)).json()); }
+  catch (_) { hop.innerHTML = `<p class="da-trong">Lỗi kết nối.</p>`; return; }
+  if (!list || !list.length) {
+    hop.innerHTML = `<div class="da-chon-top"><span>Không thấy nhóm nào khớp tên/nội dung gom nhóm Viber. Thử thêm từ khoá vào mô tả gom nhóm Viber, hoặc gắn tay.</span><button id="da-dong-chon">Đóng</button></div>`;
+    return;
+  }
+  const rows = list.map(n => {
+    const bc = (n.ten_khop === "day_du" ? `<span class="gy-bc gy-ten">✓ tên khớp</span>`
+              : n.ten_khop === "tu_khoa" ? `<span class="gy-bc gy-ten">~ tên gần khớp</span>` : "")
+      + (n.tin_khop ? `<span class="gy-bc">${n.tin_khop} tin khớp</span>` : "");
+    return `<label class="da-nhom gy-row">
+      <input type="checkbox" class="gy-ck" value="${n.chat_id}" ${n.ten_khop ? "checked" : ""}>
+      <span class="da-nhom-ten">👥 ${esc(n.ten_chat || '(không tên)')}</span>
+      <span class="gy-bcs">${bc} · ${n.so_viec} việc</span>
+    </label>`;
+  }).join("");
+  hop.innerHTML = `
+    <div class="da-chon-top">
+      <span class="gy-nhan">✨ ${list.length} nhóm gợi ý — tick nhóm đúng rồi bấm gắn (đã tick sẵn nhóm khớp tên):</span>
+      <button id="da-dong-chon">Đóng</button>
+    </div>
+    <div class="da-chon-ds">${rows}</div>
+    <div class="gy-duoi"><button id="da-gan-chon" class="da-them">Gắn các nhóm đã tick</button></div>`;
+}
+
+$("#ds-duan").addEventListener("click", async e => {
+  const t = e.target;
+  // Tự động gợi ý nhóm cho gom nhóm Viber
+  if (t.id === "da-goiy") { moGanNhom = false; _veGoiY(); return; }
+  // Qwen nhận định gom nhóm Viber (số liệu đã tính sẵn bằng code; AI chỉ diễn giải + trích dẫn)
+  if (t.id === "da-nhandinh") {
+    const kq = $("#da-ai-kq"); if (!kq) return;
+    const cu = t.textContent; t.disabled = true; t.textContent = "⏳ Qwen đang đọc dữ liệu… (15–30s)";
+    kq.hidden = false; kq.textContent = "Đang phân tích…";
+    try {
+      const r = await (await fetch(`/api/du-an/nhan-dinh?id=${t.dataset.id}`)).json();
+      kq.textContent = r.loi ? ("⚠ " + r.loi) : (r.nhan_dinh || "(không có nhận định)");
+    } catch (_) { kq.textContent = "⚠ Lỗi gọi AI."; }
+    t.disabled = false; t.textContent = cu;
+    return;
+  }
+  // Gắn nhiều nhóm đã tick từ gợi ý
+  if (t.id === "da-gan-chon") {
+    const ids = [...document.querySelectorAll(".gy-ck:checked")].map(c => +c.value);
+    if (!ids.length) { alert("Chưa tick nhóm nào."); return; }
+    await fetch("/api/du-an/gan-nhieu", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ du_an_id: daChon, chat_ids: ids }) });
+    moDuAn(daChon); return;
+  }
+  // Tạo gom nhóm Viber
+  if (t.id === "da-tao") {
+    const ten = prompt("Tên gom nhóm Viber mới:");
+    if (!ten || !ten.trim()) return;
+    const r = await (await fetch("/api/du-an/tao", { method: "POST",
+      headers: {"Content-Type":"application/json"}, body: JSON.stringify({ ten }) })).json();
+    if (r.ok) { daChon = r.id; await taiDuAn(); }
+    return;
+  }
+  // Chọn gom nhóm Viber ở cột trái
+  const row = t.closest(".chat-row[data-da]");
+  if (row) { moGanNhom = false; moDuAn(+row.dataset.da); return; }
+  // Sửa tên/mô tả
+  const bSua = t.closest("button[data-sua]");
+  if (bSua) {
+    const ten = prompt("Đổi tên gom nhóm Viber:"); if (ten === null) return;
+    const mo_ta = prompt("Mô tả (để trống nếu không):") ?? "";
+    await fetch("/api/du-an/sua", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ id: +bSua.dataset.sua, ten, mo_ta }) });
+    taiDuAn(); return;
+  }
+  // Xoá gom nhóm Viber
+  const bXoa = t.closest("button[data-xoa]");
+  if (bXoa) {
+    if (!confirm("Xoá gom nhóm Viber này? (Các nhóm chỉ bị gỡ khỏi gom nhóm Viber, KHÔNG mất dữ liệu tin nhắn/việc)")) return;
+    await fetch("/api/du-an/xoa", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ id: +bXoa.dataset.xoa }) });
+    daChon = null; taiDuAn(); return;
+  }
+  // Mở / đóng bảng chọn nhóm
+  if (t.id === "da-them-nhom") { moGanNhom = true; _veChonNhom(); return; }
+  if (t.id === "da-dong-chon") { moGanNhom = false; const h = $("#da-chon-nhom"); if (h) { h.hidden = true; h.innerHTML = ""; } return; }
+  // Gắn 1 nhóm vào gom nhóm Viber
+  const bAdd = t.closest("button[data-add]");
+  if (bAdd) {
+    await fetch("/api/du-an/gan-nhom", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ chat_id: +bAdd.dataset.add, du_an_id: daChon }) });
+    moDuAn(daChon); return;
+  }
+  // Gỡ 1 nhóm khỏi gom nhóm Viber
+  const bGo = t.closest("button[data-go]");
+  if (bGo) {
+    await fetch("/api/du-an/gan-nhom", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ chat_id: +bGo.dataset.go, du_an_id: null }) });
+    moDuAn(daChon); return;
+  }
+  // Mở Viber từ thẻ việc
+  const vb = t.closest("button.viber");
+  if (vb) { moViber(vb, vb.dataset.chat, vb.dataset.loai, vb.dataset.sdt); return; }
+  // Đổi trạng thái việc (xong / bỏ / mở lại)
+  const b = t.closest("button[data-tt]");
+  if (b) {
+    const token = (b.closest(".viec") || b.closest(".nc-block"))?.dataset.token;
+    if (!token) return;
+    await fetch("/api/trangthai", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ token, trang_thai: b.dataset.tt }) });
+    moDuAn(daChon); return;
+  }
+});
+$("#ds-duan").addEventListener("input", e => {
+  if (e.target.id === "da-tim-nhom") _veChonNhom(e.target.value.trim());
+});
+
+// ---- Tab "Báo cáo": bảng điều hành tổng hợp (⑤) ----
+const _oTile = (so, nhan, lop = "") => `<div class="bc-tile ${lop}"><b>${so}</b><span>${nhan}</span></div>`;
+const _dsViec = ds => ds.length ? ds.map(v => `
+  <div class="bc-row">
+    <span class="bc-v">${esc(v.viec || '(không rõ)')}</span>
+    <span class="bc-meta">${v.han_ngay ? `⏰ ${esc(v.han_ngay)} · ` : ''}${esc(v.ten_chat || '')}${v.ten_du_an ? ` · 📁 ${esc(v.ten_du_an)}` : ''}</span>
+  </div>`).join("") : `<p class="da-trong">(không có)</p>`;
+const _MT_LY_DO = { lech_han: "⏰ lệch hạn", lech_nguoi: "👤 lệch người nhận" };
+const _veCum = (c, giaiThich) => `
+  <div class="mt-cum">
+    <div class="mt-top">
+      <span class="mt-nhom">👥 ${esc(c.nhom)}</span>
+      ${(c.ly_do || []).map(l => `<span class="mt-badge">${_MT_LY_DO[l] || l}</span>`).join("")}
+    </div>
+    ${giaiThich ? `<p class="mt-gt">🤖 ${esc(giaiThich)}</p>` : ''}
+    ${c.items.map(it => `<div class="mt-item">
+      <span class="mt-v">${esc(it.viec || '')}</span>
+      <span class="mt-m">${(it.thoi_gian || '').slice(0, 10)}${it.han_ngay ? ` · hạn ${esc(it.han_ngay)}` : ''}${it.nguoi_nhan ? ` · → ${esc(it.nguoi_nhan)}` : ''}</span>
+    </div>`).join("")}
+  </div>`;
+const _thanh = (ds, mau) => ds.length ? (() => {
+  const max = Math.max(...ds.map(x => x.so), 1);
+  return ds.map(x => `<div class="bc-bar">
+    <span class="bc-bar-ten">${esc(x.ten)}</span>
+    <span class="bc-bar-track"><span class="bc-bar-fill ${mau}" style="width:${Math.round(x.so / max * 100)}%"></span></span>
+    <span class="bc-bar-so">${x.so}</span>
+  </div>`).join("");
+})() : `<p class="da-trong">(chưa có)</p>`;
+
+let kyBaoCao = "";   // "" = hiện tại · "tuan" · "thang"
+async function taiBaoCao() {
+  const ds = $("#ds-baocao");
+  let d;
+  try { d = await (await fetch("/api/bao-cao?ky=" + kyBaoCao)).json(); }
+  catch (_) { ds.innerHTML = `<p class="da-trong">Lỗi tải báo cáo.</p>`; return; }
+  const tq = d.tong_quan;
+  const kyBtn = (v, nhan) => `<button class="hoi-tab ${kyBaoCao === v ? "on" : ""}" data-ky="${v}">${nhan}</button>`;
+  const kyHtml = d.ky ? `
+      <div class="bc-muc bc-ky">
+        <h4>🗓 Hoạt động ${esc(d.ky.nhan)} <span class="bc-ngay">${esc(d.ky.tu_ngay)} → ${esc(d.ky.den_ngay)}</span></h4>
+        <div class="bc-tiles">
+          ${_oTile(d.ky.viec_moi, "Việc mới trong kỳ")}
+          ${_oTile(d.ky.viec_moi_that, "Giao việc/chỉ đạo mới")}
+          ${_oTile(d.ky.da_xong, "Đã xong trong kỳ", "ok")}
+        </div>
+        ${d.ky.moi_theo_du_an.length ? `<h4 style="margin-top:.8rem">Việc mới theo gom nhóm Viber</h4>${_thanh(d.ky.moi_theo_du_an.map(x => ({ ten: x.ten, so: x.so })), "")}` : ""}
+      </div>` : "";
+  ds.innerHTML = `
+    <div class="bc-wrap">
+      <div class="bc-head">
+        <h3>📊 Báo cáo tổng hợp <span class="bc-ngay">${esc(d.hom_nay)}</span></h3>
+        <div class="hoi-che bc-ky-chon">${kyBtn("", "Hiện tại")}${kyBtn("tuan", "Tuần")}${kyBtn("thang", "Tháng")}</div>
+        <button id="bc-ai" class="bc-ai-btn">✍ Tóm tắt bằng AI</button>
+      </div>
+      <div id="bc-ai-kq"></div>
+      ${kyHtml}
+      <div class="bc-muc bc-mt">
+        <h4 class="${d.mau_thuan.length ? 'qh' : ''}">⚠ Rà mâu thuẫn chỉ đạo (${d.mau_thuan.length})
+          <button id="mt-ai" class="da-them">🔍 Rà sâu bằng AI</button></h4>
+        <div id="mt-cautruc">${d.mau_thuan.length
+          ? d.mau_thuan.map(c => _veCum(c)).join("")
+          : `<p class="da-trong">Không thấy chỉ đạo trùng nào lệch hạn / lệch người nhận.</p>`}</div>
+        <div id="mt-ai-kq"></div>
+      </div>
+      <div class="bc-tiles">
+        ${_oTile(tq.tong_mo, "Đang mở")}
+        ${_oTile(tq.qua_han, "Quá hạn", "qh")}
+        ${_oTile(tq.han_hom_nay, "Đến hạn hôm nay", tq.han_hom_nay ? "hn" : "")}
+        ${_oTile(tq.sap_han, "Sắp đến hạn (7n)")}
+        ${_oTile(tq.xong_7ngay, "Đã xong (7n)", "ok")}
+      </div>
+      ${d.theo_du_an.length ? `<div class="bc-muc"><h4>Theo gom nhóm Viber</h4>
+        ${d.theo_du_an.map(p => `<div class="bc-bar">
+          <span class="bc-bar-ten">📁 ${esc(p.ten)}</span>
+          <span class="bc-bar-track"><span class="bc-bar-fill" style="width:${Math.round(p.mo / Math.max(...d.theo_du_an.map(x => x.mo), 1) * 100)}%"></span></span>
+          <span class="bc-bar-so">${p.mo}${p.qua_han ? ` <em class="qh">⚠${p.qua_han}</em>` : ''}</span>
+        </div>`).join("")}</div>` : ''}
+      <div class="bc-cols">
+        <div class="bc-muc"><h4>Ai đang nhận nhiều việc</h4>${_thanh(d.theo_nguoi_nhan, "")}</div>
+        <div class="bc-muc"><h4>Ai giao nhiều việc</h4>${_thanh(d.theo_nguoi_giao, "g")}</div>
+      </div>
+      <div class="bc-muc"><h4>Đầu mối nhiều việc (nhóm/người)</h4>${_thanh(d.top_nhom, "n")}</div>
+      <div class="bc-cols">
+        <div class="bc-muc"><h4 class="qh">⚠ Quá hạn (${d.qua_han_ds.length})</h4>${_dsViec(d.qua_han_ds)}</div>
+        <div class="bc-muc"><h4>⏰ Sắp đến hạn (${d.sap_han_ds.length})</h4>${_dsViec(d.sap_han_ds)}</div>
+      </div>
+    </div>`;
+}
+
+$("#ds-baocao").addEventListener("click", async e => {
+  // Đổi kỳ báo cáo (Hiện tại / Tuần / Tháng)
+  const kyBtn = e.target.closest(".bc-ky-chon .hoi-tab");
+  if (kyBtn) {
+    if (kyBaoCao === kyBtn.dataset.ky) return;
+    kyBaoCao = kyBtn.dataset.ky;
+    taiBaoCao();
+    return;
+  }
+  // Tóm tắt điều hành bằng AI (theo kỳ đang chọn)
+  if (e.target.id === "bc-ai") {
+    const btn = e.target, kq = $("#bc-ai-kq");
+    btn.disabled = true;
+    kq.innerHTML = `<p class="hoi-dang">🤖 Qwen đang viết tóm tắt điều hành… (~20-40s)</p>`;
+    try {
+      const d = await (await fetch("/api/bao-cao/tom-tat?ky=" + kyBaoCao)).json();
+      kq.innerHTML = d.loi
+        ? `<p class="hoi-loi">⚠ ${esc(d.loi)}</p>`
+        : `<div class="bc-ai-box"><b>✍ Tóm tắt điều hành (AI)</b><p>${esc(d.tra_loi || "").replace(/\n/g, "<br>")}</p></div>`;
+    } catch (_) { kq.innerHTML = `<p class="hoi-loi">⚠ Lỗi kết nối.</p>`; }
+    finally { btn.disabled = false; }
+    return;
+  }
+  // Rà mâu thuẫn sâu bằng AI
+  if (e.target.id === "mt-ai") {
+    const btn = e.target, kq = $("#mt-ai-kq");
+    btn.disabled = true;
+    kq.innerHTML = `<p class="hoi-dang">🤖 Qwen đang rà các chỉ đạo liên quan… (có thể vài chục giây)</p>`;
+    try {
+      const d = await (await fetch("/api/mau-thuan-ai")).json();
+      if (d.loi) kq.innerHTML = `<p class="hoi-loi">⚠ ${esc(d.loi)}</p>`;
+      else if (!d.ket_qua.length)
+        kq.innerHTML = `<p class="da-trong">Đã rà ${d.so_cum} cụm liên quan — không thấy mâu thuẫn ngữ nghĩa.</p>`;
+      else kq.innerHTML = `<p class="mt-aihead">🤖 AI thấy ${d.ket_qua.length} cụm nghi mâu thuẫn (trong ${d.so_cum} cụm đã rà):</p>`
+        + d.ket_qua.map(c => _veCum(c, c.giai_thich)).join("");
+    } catch (_) { kq.innerHTML = `<p class="hoi-loi">⚠ Lỗi kết nối.</p>`; }
+    finally { btn.disabled = false; }
+    return;
+  }
+});
+
+// ---- Hỏi AI (dùng API key người dùng) — 1 widget dùng lại ở tab Tất cả & trong mỗi Gom nhóm Viber ----
+// data-du-an có giá trị → hỏi TRONG gom nhóm Viber đó; không có → hỏi TOÀN BỘ kho Viber.
+// Render trả lời AI dạng markdown-lite → HTML (an toàn: escape trước, rồi mới thêm thẻ).
+function mdAI(s) {
+  const e = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const inl = t => e(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+  const out = []; let che = null, buf = [];
+  const xa = () => {
+    if (che === "ul" || che === "ol") out.push(`<${che}>${buf.join("")}</${che}>`);
+    else if (che === "p") out.push(`<p>${buf.join("<br>")}</p>`);
+    buf = []; che = null;
+  };
+  const lines = (s || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, ""));
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let m;
+    if (!line.trim()) {
+      // Dòng trống giữa các mục cùng loại: GIỮ danh sách mở (để số 1,2,3… không reset về 1).
+      if (che === "ul" || che === "ol") {
+        let j = i + 1;
+        while (j < lines.length && !lines[j].trim()) j++;
+        const nxt = j < lines.length ? lines[j] : "";
+        if ((che === "ul" && /^\s*[-*•]\s+/.test(nxt)) || (che === "ol" && /^\s*\d+[.)]\s+/.test(nxt))) continue;
+      }
+      xa(); continue;
+    }
+    if (m = line.match(/^\s*[-*•]\s+(.*)$/)) { if (che !== "ul") xa(); che = "ul"; buf.push(`<li>${inl(m[1])}</li>`); }
+    else if (m = line.match(/^\s*\d+[.)]\s+(.*)$/)) { if (che !== "ol") xa(); che = "ol"; buf.push(`<li>${inl(m[1])}</li>`); }
+    else if (m = line.match(/^#{1,6}\s+(.*)$/)) { xa(); out.push(`<p class="ai-h"><strong>${inl(m[1])}</strong></p>`); }
+    else { if (che !== "p") xa(); che = "p"; buf.push(inl(line)); }
+  }
+  xa();
+  return out.join("");
+}
+
+function hopHoiHTML(duAnId) {
+  const ph = duAnId
+    ? "🤖 Hỏi AI trong gom nhóm Viber này… (VD: nhóm nào đang chờ mình trả lời?)"
+    : "🤖 Hỏi AI trên toàn bộ Viber… (VD: ai nhắn gì về hợp đồng?)";
+  return `<div class="hoi-box"${duAnId ? ` data-du-an="${duAnId}"` : ""}>
+    <div class="hoi-hang">
+      <input class="hoi-in" type="text" autocomplete="off" placeholder="${ph}">
+      <button class="hoi-send" type="button">🤖 Hỏi AI</button>
+    </div>
+    <div class="hoi-kq" hidden></div>
+  </div>`;
+}
+
+async function guiHoiBox(box) {
+  if (!box) return;
+  const o = box.querySelector(".hoi-in");
+  const q = (o.value || "").trim();
+  if (!q) { o.focus(); return; }
+  const kq = box.querySelector(".hoi-kq");
+  const nut = box.querySelector(".hoi-send");
+  kq.hidden = false;
+  kq.innerHTML = `<div class="hoi-ans">
+    <div class="hoi-cauhoi">❓ ${esc(q)}</div>
+    <div class="hoi-traloi"><span class="hoi-dang">🤖 Đang hỏi AI…</span></div>
+  </div>`;
+  nut.disabled = true;
+  const id = box.dataset.duAn;
+  const ngay = ($("#f-ngay")?.value) || 0;   // DÙNG CHUNG ô lọc ngày với tìm kiếm FTS (tránh AI quét cả lịch sử)
+  const url = id
+    ? `/api/hoi-chu-de?id=${encodeURIComponent(id)}&q=${encodeURIComponent(q)}&ngay=${encodeURIComponent(ngay)}`
+    : `/api/hoi?q=${encodeURIComponent(q)}&ngay=${encodeURIComponent(ngay)}`;
+  try {
+    const d = await (await fetch(url)).json();
+    // Trả lời trình bày như ChatGPT (markdown: đậm, gạch đầu dòng, xuống dòng). KHÔNG hiện lại tin khớp.
+    const ansHtml = d.loi
+      ? `<span class="hoi-loi">⚠ ${esc(d.loi)}</span>`
+      : mdAI(d.tra_loi || "(không có trả lời)")
+        + (d.nha_cung_cap ? `<span class="hoi-meta-inline">Trả lời bởi ${esc(d.nha_cung_cap)} · dựa trên ${d.so_tin || 0} tin trong dữ liệu của bạn</span>` : "");
+    kq.innerHTML = `<div class="hoi-ans"><div class="hoi-cauhoi">❓ ${esc(q)}</div><div class="hoi-traloi">${ansHtml}</div></div>`;
+  } catch (_) {
+    kq.innerHTML = `<div class="hoi-ans"><div class="hoi-cauhoi">❓ ${esc(q)}</div><div class="hoi-traloi"><span class="hoi-loi">⚠ Lỗi kết nối khi gọi AI.</span></div></div>`;
+  } finally { nut.disabled = false; }
+}
+
+// Bấm một tin liên quan trong ô Hỏi AI → mở đúng nhóm + bôi vàng tin (về tab Tất cả tin nếu cần).
+// Gắn MỘT lần (widget xuất hiện ở nhiều nơi, dựng lại innerHTML vẫn chạy nhờ uỷ quyền).
+document.addEventListener("click", e => {
+  const n = e.target.closest(".hoi-send");
+  if (n) guiHoiBox(n.closest(".hoi-box"));
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("hoi-in")) {
+    e.preventDefault(); guiHoiBox(e.target.closest(".hoi-box"));
+  }
+});
+
+$("#ds-tin").addEventListener("click", e => {
+  const qt = e.target.closest(".quay-tim");   // quay lại danh sách kết quả tìm
+  if (qt) {
+    chatDangXem = null; sigThread = ""; sigTimTin = "";
+    document.querySelectorAll("#vb-list .chat-row.on").forEach(r => r.classList.remove("on"));
+    taiTin();
+    return;
+  }
+  const vb = e.target.closest("button.viber");
+  if (vb) { moViber(vb, vb.dataset.chat, vb.dataset.loai, vb.dataset.sdt); return; }
+  const chip = e.target.closest(".nhom-chip");   // bấm chip nhóm (dải người) → mở nhóm đó
+  if (chip) { sigTimTin = ""; moThread(+chip.dataset.chat, chip.dataset.ten, false); return; }
+  const kq = e.target.closest(".tim-kq");   // bấm kết quả tìm tin → mở nhóm đó
+  if (kq) { sigTimTin = ""; moThread(+kq.dataset.chat, kq.dataset.ten, false, kq.dataset.token); return; }
+  const row = e.target.closest(".chat-row");
+  if (row) moThread(+row.dataset.chat, row.dataset.ten);
+});
+
+function lamMoi(nenLai) {
+  if (cheDo === "cauhinh") return veCauHinh();  // tab Kết nối AI: dựng một lần
+  if (cheDo === "duan") return taiDuAn();   // tab Gom nhóm Viber nạp theo yêu cầu, không tự làm mới
+  if (cheDo === "hoi") return taiHoi();   // tab Hỏi AI: nạp danh sách cuộc trò chuyện
+  if (cheDo === "baocao") return taiBaoCao();  // tab Báo cáo nạp theo yêu cầu
+  return cheDo === "tin" ? taiTin() : tai(nenLai);
+}
+// Nhịp tự làm mới: LUÔN cập nhật đếm việc + thông báo việc mới (dù đang ở tab nào),
+// đồng thời làm mới đúng tab đang xem.
+function nhip() { tai(); if (cheDo === "tin") taiTin(true); }
+
+// Dải "kết quả tìm nằm ở những nhóm nào" — gom theo nhóm + số tin khớp, bấm để lọc nhanh.
+async function daiNhomKhop(tim, ngay, loc) {
+  const p = new URLSearchParams({ q: tim, ngay: ngay || 0 });
+  if (loc.nguoi) p.set("nguoi", loc.nguoi);
+  if (loc.loai) p.set("loai", loc.loai);
+  if (loc.tu) p.set("tu", loc.tu);
+  if (loc.den) p.set("den", loc.den);
+  let nhom;
+  try { ({ nhom } = await (await fetch(`/api/nhom-khop?${p}`)).json()); }
+  catch (_) { return ""; }
+  if (!nhom || nhom.length < 2) return "";   // chỉ 1 nhóm thì dải không thêm giá trị
+  const TOP = 12;                            // nhiều nhóm thì chỉ hiện nhóm nhiều tin khớp nhất
+  const chips = nhom.slice(0, TOP).map(g => {
+    const ten = g.ten_chat || "(không tên)";
+    const tenNgan = ten.length > 42 ? ten.slice(0, 42) + "…" : ten;
+    return `<button class="nhom-chip" data-chat="${g.chat_id}" data-ten="${esc(ten)}" title="${esc(ten)} · ${g.so_tin} tin khớp">
+      ${g.loai_chat === 'direct' ? '👤' : '👥'} ${esc(tenNgan)} <b>${g.so_tin}</b></button>`;
+  }).join("");
+  const them = nhom.length > TOP ? `<span class="nhom-them">+${nhom.length - TOP} nhóm nữa</span>` : "";
+  return `<div class="nhom-dai"><span class="nhom-dai-nhan">📂 Kết quả ở <b>${nhom.length}${nhom.length >= 60 ? '+' : ''}</b> nhóm:</span>${chips}${them}</div>`;
+}
+
+// Dải "kết quả ở những nhóm nào" dựng TỪ CHÍNH danh sách tin (dùng cho Hỏi AI — khớp đúng tin đang hiện).
+function daiNhomTuTins(tins) {
+  const map = new Map();
+  for (const t of tins) {
+    const e = map.get(t.chat_id);
+    if (e) e.so++;
+    else map.set(t.chat_id, { chat_id: t.chat_id, ten: t.ten_chat || "(không tên)", loai: t.loai_chat, so: 1 });
+  }
+  const nhom = [...map.values()].sort((a, b) => b.so - a.so);
+  if (nhom.length < 2) return "";   // 1 nhóm thì dải không thêm giá trị
+  const TOP = 12;
+  const chips = nhom.slice(0, TOP).map(g => {
+    const tenNgan = g.ten.length > 42 ? g.ten.slice(0, 42) + "…" : g.ten;
+    return `<button class="nhom-chip" data-chat="${g.chat_id}" data-ten="${esc(g.ten)}" title="${esc(g.ten)} · ${g.so} tin khớp">
+      ${g.loai === 'direct' ? '👤' : '👥'} ${esc(tenNgan)} <b>${g.so}</b></button>`;
+  }).join("");
+  const them = nhom.length > TOP ? `<span class="nhom-them">+${nhom.length - TOP} nhóm nữa</span>` : "";
+  return `<div class="nhom-dai"><span class="nhom-dai-nhan">📂 Kết quả ở <b>${nhom.length}</b> nhóm:</span>${chips}${them}</div>`;
+}
+
+// ---- Tab Kết nối AI: DROPDOWN chọn nền + hướng dẫn lấy key (lưu tại máy, Keychain) ----
+let _chNCC = [];   // cache danh sách nền cho listener (khỏi fetch lại khi đổi select)
+
+let _chTarget = "#ds-cauhinh";   // nơi render UI kết nối (có thể là trong gate Hỏi AI)
+async function veCauHinh(target) {
+  if (target) _chTarget = target;
+  const view = $(_chTarget);
+  view.innerHTML = `<div class="panel ch-wrap"><p class="ch-sub">Đang tải…</p></div>`;
+  let d;
+  try { d = await (await fetch("/api/ai-cau-hinh")).json(); }
+  catch (_) { view.innerHTML = `<div class="panel ch-wrap"><p class="ch-sub">Không tải được cấu hình.</p></div>`; return; }
+  _chNCC = d.nha_cung_cap;
+  const chon = d.active || d.khuyen_nghi;   // chưa chọn → gợi ý nền khuyến nghị
+  const opts = d.nha_cung_cap.map(p =>
+    `<option value="${p.id}" ${p.id === chon ? "selected" : ""}>${esc(p.ten)}`
+    + `${p.khuyen_nghi ? " — khuyến nghị (rẻ, hiệu quả)" : ""}`
+    + `${p.co_key ? "  ✓ đã có key" : ""}${d.active === p.id ? "  • đang dùng" : ""}</option>`).join("");
+  view.innerHTML = `
+  <div class="panel ch-wrap">
+    <h2>🔑 Kết nối AI</h2>
+    <p class="ch-sub">Chọn nền tảng AI và dán <b>API key của bạn</b>. Key lưu <b>ngay tại máy này</b>
+      (Keychain) — <b>không gửi đi đâu, không lộ ra trình duyệt</b>. Nền đang chọn bên dưới chính là
+      nền <b>đang dùng</b>.</p>
+    <label class="ch-lb">Nền tảng AI</label>
+    <select id="ch-chon" class="ch-select">${opts}</select>
+    <div id="ch-hd" class="ch-hd"></div>
+    <label class="ch-lb">API key</label>
+    <input id="ch-key" type="password" class="ai-key" autocomplete="off" placeholder="Dán API key vào đây…">
+    <div class="ai-actions">
+      <button id="ch-luu" class="ai-luu">💾 Lưu &amp; dùng</button>
+      <button id="ch-thu" class="ai-thu">⚡ Thử key</button>
+      <button id="ch-xoa" class="ai-xoa">🗑 Xóa key</button>
+      <span id="ch-kq" class="ai-kq"></span>
+    </div>
+    <details class="ai-nc"><summary>Nâng cao: đổi model</summary>
+      <input id="ch-model" type="text" class="ai-model" placeholder="tên model"></details>
+  </div>`;
+  chVeHuongDan();
+}
+
+// Vẽ hướng dẫn + trạng thái cho nền đang chọn trong dropdown.
+function chVeHuongDan() {
+  const id = $("#ch-chon").value;
+  const p = _chNCC.find(x => x.id === id); if (!p) return;
+  const hd = p.huong_dan || {};
+  const buoc = (hd.buoc || []).map(b => `<li>${esc(b)}</li>`).join("");
+  const url = hd.url || ("https://" + (p.lay_key || ""));
+  const tt = p.co_key ? `<span class="ch-badge">đã có key ✓</span>` : `<span class="ch-badge xam">chưa có key</span>`;
+  $("#ch-hd").innerHTML = `
+    ${tt}${p.khuyen_nghi ? ` <span class="ch-badge" style="background:oklch(92% 0.08 150);color:oklch(42% 0.14 150)">khuyến nghị</span>` : ""}
+    <p class="ch-note"><b>Lấy key thế nào:</b></p>
+    <ol class="ch-buoc">${buoc}</ol>
+    <p class="ch-note">Mở: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>`;
+  $("#ch-key").placeholder = p.co_key ? "•••••• (đã lưu — để trống nếu không đổi)" : "Dán API key vào đây…";
+  $("#ch-xoa").style.display = p.co_key ? "" : "none";
+  $("#ch-model").value = p.model || "";
+}
+
+// Listener kết nối — gắn trên document để dùng được dù UI render ở tab Kết nối (#ds-cauhinh)
+// hay trong gate Hỏi AI (#hoi-gate). Sau khi kết nối/xóa: nếu đang ở gate thì chạy lại veGate()
+// để tự chuyển sang bước xử lý dữ liệu / vào chat.
+const _chTrongGate = () => _chTarget === "#hoi-gate";
+document.addEventListener("change", e => { if (e.target.id === "ch-chon") chVeHuongDan(); });
+document.addEventListener("click", async e => {
+  if (!["ch-luu", "ch-thu", "ch-xoa"].includes(e.target.id)) return;
+  const id = $("#ch-chon") ? $("#ch-chon").value : "";
+  if (!id) return;
+  const kq = $("#ch-kq");
+  const model = ($("#ch-model").value || "").trim();
+  const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  if (e.target.id === "ch-luu") {
+    const key = $("#ch-key").value;
+    kq.textContent = "Đang lưu…"; kq.style.color = "";
+    try {
+      const r = await (await post("/api/ai-key", { provider: id, key, model })).json();
+      if (r.ok) {
+        kq.textContent = "✓ Đã kết nối " + id; kq.style.color = "oklch(52% 0.15 150)";
+        if (_chTrongGate()) { await veGate(); } else { await veCauHinh(); }
+      } else { kq.textContent = "⚠ " + (r.loi || "Lưu không thành công"); kq.style.color = "oklch(55% 0.18 25)"; }
+    } catch (_) { kq.textContent = "⚠ Lỗi lưu"; }
+  } else if (e.target.id === "ch-thu") {
+    kq.textContent = "Đang thử…"; kq.style.color = "";
+    try {
+      const r = await (await post("/api/ai-thu", { provider: id, model })).json();
+      kq.textContent = r.ok ? "✓ Key hoạt động" : ("⚠ " + (r.loi || "lỗi"));
+      kq.style.color = r.ok ? "oklch(52% 0.15 150)" : "oklch(55% 0.18 25)";
+    } catch (_) { kq.textContent = "⚠ Lỗi gọi"; }
+  } else if (e.target.id === "ch-xoa") {
+    if (!confirm("Xóa API key của " + id + " khỏi máy này?")) return;
+    await post("/api/ai-xoa-key", { provider: id });
+    if (_chTrongGate()) { await veGate(); } else { await veCauHinh(); }
+  }
+});
+
+// ================= Tab Hỏi AI: chat nhiều lượt như ChatGPT =================
+let chatCuocId = null;   // cuộc đang mở (null = cuộc mới chưa lưu)
+let chatBan = false;     // đang chờ AI trả lời
+
+// ---- Gác cổng Hỏi AI: chưa có key → Kết nối; chưa backfill → xử lý dữ liệu cũ (có progress) ----
+let gateTimer = null;
+const postJson = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) });
+
+async function veGate() {
+  if (gateTimer) { clearTimeout(gateTimer); gateTimer = null; }
+  const gate = $("#hoi-gate"), chat = $("#hoi-chat2");
+  if (!gate || !chat) return false;
+  let td;
+  try { td = await (await fetch("/api/boc-tiendo")).json(); }
+  catch (_) { gate.hidden = true; chat.hidden = false; return false; }
+  const moGate = h => { gate.innerHTML = h; gate.hidden = false; chat.hidden = true; };
+
+  if (!td.co_key) {
+    gate.hidden = false; chat.hidden = true;
+    await veCauHinh("#hoi-gate");   // render UI kết nối ngay trong gate; kết nối xong tự vào chat
+    return true;
+  }
+  if (td.dang_chay) {
+    const pc = td.phan_tram || 0;
+    moGate(`<div class="gate-card">
+      <div class="gate-ic">⚙️</div>
+      <h2>Đang xử lý dữ liệu cũ…</h2>
+      <p>AI đang đọc và bóc việc từ tin nhắn Viber. Bạn có thể chờ ở đây — xong sẽ tự mở Hỏi AI.</p>
+      <div class="gate-bar"><div class="gate-bar-in" style="width:${pc}%"></div></div>
+      <p class="gate-num">${pc}% · đã xử lý ${td.da_lam || 0}/${td.tong || 0} tin · bóc được ${td.so_viec || 0} việc</p>
+    </div>`);
+    gateTimer = setTimeout(veGate, 1500);
+    return true;
+  }
+  if (!td.da_backfill) {
+    moGate(`<div class="gate-card">
+      <div class="gate-ic">🗂️</div>
+      <h2>Xử lý dữ liệu cũ (lần đầu)</h2>
+      <p>Lần đầu dùng Hỏi AI, hệ thống sẽ bóc việc từ tin nhắn đã có. Chọn phạm vi rồi bấm bắt đầu — lần sau chạy ngầm tự động.</p>
+      <label class="ch-lb">Phạm vi xử lý</label>
+      <select id="gate-pv" class="ch-select">
+        <option value="90ngay" selected>90 ngày gần đây (khuyến nghị — nhanh)</option>
+        <option value="30ngay">30 ngày gần đây (nhanh nhất)</option>
+        <option value="tatca">Toàn bộ lịch sử (lâu, nhiều tháng dữ liệu)</option>
+        <option value="tu_gio">Chỉ từ bây giờ (bỏ qua dữ liệu cũ)</option>
+      </select>
+      <button id="gate-batdau" class="gate-nut">Bắt đầu xử lý</button>
+      <p class="gate-num">Engine: DeepSeek · chạy một lần, sau đó tự cập nhật ngầm.</p>
+    </div>`);
+    return true;
+  }
+  const vuaMo = !gate.hidden;   // cổng vừa đóng (từ poll backfill) → nạp luôn danh sách cuộc
+  gate.hidden = true; chat.hidden = false;
+  if (vuaMo) { await taiDsCuoc(); if (chatCuocId) moCuoc(chatCuocId); else cuocMoi(); }
+  return false;
+}
+
+// Nút trong khung gác cổng (gắn MỘT lần trên container).
+$("#hoi-gate").addEventListener("click", async e => {
+  if (e.target.id === "gate-batdau") {
+    const pv = $("#gate-pv").value;
+    e.target.disabled = true; e.target.textContent = "Đang bắt đầu…";
+    try { await postJson("/api/boc-batdau", { pham_vi: pv }); } catch (_) {}
+    veGate();   // chuyển sang màn progress + bắt đầu poll
+  }
+});
+
+async function taiHoi() {
+  if (await veGate()) return;   // có cổng chặn (chưa key / chưa backfill) → không vào chat
+  await taiDsCuoc();
+  if (chatCuocId) moCuoc(chatCuocId); else cuocMoi();
+}
+
+async function taiDsCuoc() {
+  let ds = [];
+  try { ({ ds } = await (await fetch("/api/hoi-cuoc")).json()); } catch (_) {}
+  const box = $("#chat-ds");
+  if (!box) return;
+  box.innerHTML = ds.length ? ds.map(c => `
+    <div class="chat-mot${c.id === chatCuocId ? ' on' : ''}" data-id="${c.id}">
+      <span class="ten" title="${esc(c.tieu_de)}">${esc(c.tieu_de)}</span>
+      <button class="xoa" title="Xoá cuộc này">✕</button>
+    </div>`).join("")
+    : `<p class="vb-trong" style="font-size:.82rem;padding:.6rem;margin:0">Chưa có cuộc nào.</p>`;
+}
+
+function cuocMoi() {
+  chatCuocId = null;
+  document.querySelectorAll("#chat-ds .chat-mot.on").forEach(e => e.classList.remove("on"));
+  const th = $("#chat-thread");
+  if (th) th.innerHTML = `<div class="chat-trong">👋 Bắt đầu cuộc trò chuyện mới.<br>Hỏi bất cứ điều gì về dữ liệu Viber của bạn — AI trả lời dựa trên tin nhắn thật và <b>nhớ ngữ cảnh</b> để bạn hỏi tiếp.</div>`;
+  const inp = $("#chat-in"); if (inp) { inp.value = ""; inp.style.height = "auto"; inp.focus(); }
+}
+
+async function moCuoc(id) {
+  let d;
+  try { d = await (await fetch(`/api/hoi-cuoc-mot?id=${id}`)).json(); } catch (_) { return; }
+  if (!d || d.loi) { cuocMoi(); return; }
+  chatCuocId = d.id;
+  document.querySelectorAll("#chat-ds .chat-mot").forEach(e => e.classList.toggle("on", +e.dataset.id === d.id));
+  veThread(d.tin_nhan);
+}
+
+function bongMsg(t) {
+  if (t.vai === "user") return `<div class="msg-toi">${esc(t.noi_dung)}</div>`;
+  return `<div class="msg-ai"><div class="ai-ava">🤖 Trợ lý</div><div class="than">${mdAI(t.noi_dung)}</div></div>`;
+}
+
+function veThread(tins) {
+  const th = $("#chat-thread");
+  if (!th) return;
+  th.innerHTML = tins.length ? tins.map(bongMsg).join("")
+    : `<div class="chat-trong">Chưa có tin nhắn — hãy hỏi gì đó 🙂</div>`;
+  th.scrollTop = th.scrollHeight;
+}
+
+async function guiChat() {
+  if (chatBan) return;
+  const inp = $("#chat-in");
+  const q = (inp.value || "").trim();
+  if (!q) { inp.focus(); return; }
+  const th = $("#chat-thread");
+  if (th.querySelector(".chat-trong")) th.innerHTML = "";
+  th.insertAdjacentHTML("beforeend", `<div class="msg-toi">${esc(q)}</div>`);
+  th.insertAdjacentHTML("beforeend",
+    `<div class="msg-ai dang" id="chat-dang"><div class="ai-ava">🤖 Trợ lý</div><div class="than">Đang suy nghĩ…</div></div>`);
+  th.scrollTop = th.scrollHeight;
+  inp.value = ""; inp.style.height = "auto";
+  chatBan = true; $("#chat-send").disabled = true;
+  const ngay = ($("#f-ngay")?.value) || 0;
+  let d;
+  try {
+    d = await (await fetch("/api/hoi-chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cuoc_id: chatCuocId, q, ngay })
+    })).json();
+  } catch (_) { d = { loi: "Lỗi kết nối khi gọi AI." }; }
+  chatBan = false; $("#chat-send").disabled = false;
+  const dang = $("#chat-dang");
+  if (d.loi) {
+    if (dang) dang.querySelector(".than").innerHTML = `<span class="hoi-loi">⚠ ${esc(d.loi)}</span>`;
+  } else {
+    if (dang) {
+      dang.classList.remove("dang"); dang.removeAttribute("id");
+      dang.querySelector(".than").innerHTML = mdAI(d.tra_loi || "(không có trả lời)")
+        + (d.nha_cung_cap ? `<span class="chat-meta">Trả lời bởi ${esc(d.nha_cung_cap)}${d.so_tin ? ` · dựa trên ${d.so_tin} tin trong dữ liệu của bạn` : ""}</span>` : "");
+    }
+    chatCuocId = d.cuoc_id;
+    await taiDsCuoc();
+  }
+  th.scrollTop = th.scrollHeight;
+  inp.focus();
+}
+
+async function xoaCuoc(id) {
+  try {
+    await fetch("/api/hoi-cuoc-xoa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  } catch (_) {}
+  if (id === chatCuocId) cuocMoi();
+  await taiDsCuoc();
+}
+
+$("#chat-moi").addEventListener("click", cuocMoi);
+$("#chat-send").addEventListener("click", guiChat);
+$("#chat-in").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); guiChat(); }
+});
+$("#chat-in").addEventListener("input", e => {
+  e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
+});
+$("#chat-ds").addEventListener("click", e => {
+  const mot = e.target.closest(".chat-mot");
+  if (!mot) return;
+  const id = +mot.dataset.id;
+  if (e.target.closest(".xoa")) { if (confirm("Xoá cuộc trò chuyện này?")) xoaCuoc(id); return; }
+  moCuoc(id);
+});
+
+function apDungTab() {
+  document.querySelectorAll(".tabbar .tab").forEach(x => x.classList.toggle("on", x.dataset.view === cheDo));
+  const laViec = cheDo === "viec", laDuAn = cheDo === "duan",
+        laBC = cheDo === "baocao", laCH = cheDo === "cauhinh", laHoi = cheDo === "hoi";
+  $("#ds").hidden = cheDo !== "viec";
+  $("#ds-tin").hidden = cheDo !== "tin";
+  $("#ds-hoi").hidden = !laHoi;
+  $("#ds-duan").hidden = !laDuAn;
+  $("#ds-cauhinh").hidden = !laCH;
+  $("#ds-baocao").hidden = !laBC;
+  $("#tiles").hidden = true;   // tạm ẩn 3 ô thống kê (anh yêu cầu)
+  document.querySelectorAll(".chi-viec").forEach(e => { e.style.display = laViec ? "" : "none"; });
+  document.querySelectorAll(".chi-tin").forEach(e => { e.style.display = (cheDo === "tin") ? "" : "none"; });
+  // tab Gom nhóm Viber / Báo cáo / Kết nối AI / Hỏi AI dùng khung riêng → ẩn thanh lọc chung
+  document.querySelector(".controls").style.display = (laDuAn || laBC || laCH || laHoi) ? "none" : "flex";
+  $("#f-tim").placeholder = laViec ? "🔎 Tìm trong tin được nhắc / người / nội dung…" : "🔎 Tìm nhóm / người / nội dung…";
+}
+
+document.querySelectorAll(".tabbar .tab").forEach(b => b.addEventListener("click", () => {
+  if (cheDo === b.dataset.view) return;
+  cheDo = b.dataset.view;
+  chatDangXem = null;
+  apDungTab();
+  lamMoi(true);
+}));
+
 // ---- Cấu hình ----
-["#f-ngay","#f-khan","#f-xong"].forEach(s => $(s).addEventListener("change", () => tai(true)));
-$("#f-tim").addEventListener("input", () => tai(true));
+// Debounce: chỉ tìm sau khi NGỪNG gõ 250ms → gõ mượt, đỡ bắn request mỗi phím.
+function nhoiLai(fn, ms = 250) {
+  let hen;
+  return (...a) => { clearTimeout(hen); hen = setTimeout(() => fn(...a), ms); };
+}
+const timTre = nhoiLai(() => lamMoi(true), 250);
+["#f-ngay","#f-xong"].forEach(s => $(s).addEventListener("change", () => lamMoi(true)));
+// Gõ chữ → bỏ cuộc đang mở NGAY (để hiện lại kết quả), nhưng hoãn việc tìm 250ms.
+$("#f-tim").addEventListener("input", () => { if (cheDo === "tin") chatDangXem = null; timTre(); });
+// Bộ lọc nâng cao (tab Tất cả tin): đổi → bỏ cuộc đang mở để hiện lại kết quả lọc.
+$("#f-nguoi").addEventListener("input", () => { chatDangXem = null; timTre(); });
+["#f-loai","#f-tu","#f-den"].forEach(s => $(s).addEventListener("change", () => { chatDangXem = null; lamMoi(true); }));
+$("#f-xoa").addEventListener("click", () => {
+  $("#f-nguoi").value = ""; $("#f-loai").value = ""; $("#f-tu").value = ""; $("#f-den").value = "";
+  chatDangXem = null; lamMoi(true);
+});
 
 function moCauHinh(mo) { $("#cfg-overlay").hidden = !mo; }
 $("#mo-cauhinh").addEventListener("click", async () => { moCauHinh(true); await napCauHinh(); });
@@ -391,27 +2055,15 @@ async function napCauHinh() {
   $("#c-ten").value = (c.ten_goi || []).join(", ");
   $("#c-handle").value = c.handle || "";
   $("#c-handle").placeholder = c.handle_hieu_luc ? `tự dò: @${c.handle_hieu_luc}` : "tự dò";
-  $("#c-ngay").value = c.so_ngay; $("#c-diem").value = c.diem_toi_thieu;
+  $("#c-ngay").value = c.so_ngay;
   $("#c-quet").value = c.quet_moi_giay || 120; $("#c-web").value = c.web_lam_moi_giay || 20;
-  $("#c-gom").value = c.gom_phut || 15;
-  const m = c.mail || {};
-  $("#c-mail-bat").checked = !!m.bat;
-  $("#c-nhan").value = m.nguoi_nhan || ""; $("#c-chikhan").checked = m.chi_khan !== false;
-  $("#c-mk-trangthai").textContent = c.co_api_key
-    ? "✓ Hệ thống đã sẵn khoá gửi — chỉ cần nhập email nhận và bật."
-    : "⚠ Bản cài này chưa có khoá gửi dùng chung.";
 }
 
 function docForm() {
   return {
     ten_goi: $("#c-ten").value, handle: $("#c-handle").value,
-    so_ngay: +$("#c-ngay").value, diem_toi_thieu: +$("#c-diem").value,
+    so_ngay: +$("#c-ngay").value,
     quet_moi_giay: +$("#c-quet").value, web_lam_moi_giay: +$("#c-web").value,
-    gom_phut: +$("#c-gom").value,
-    mail: {
-      bat: $("#c-mail-bat").checked,
-      nguoi_nhan: $("#c-nhan").value, chi_khan: $("#c-chikhan").checked,
-    },
   };
 }
 
@@ -422,14 +2074,6 @@ $("#c-luu").addEventListener("click", async () => {
   bao.textContent = r.ok ? "✓ Đã lưu. (Quét lần tới sẽ áp dụng.)" : "✗ Lỗi khi lưu.";
   if (r.ok) { napCauHinh(); datLamMoi(); }
   setTimeout(() => bao.textContent = "", 4000);
-});
-
-$("#c-thu").addEventListener("click", async () => {
-  const bao = $("#c-bao"); bao.textContent = "Đang gửi thử… (lưu cấu hình trước nếu vừa đổi)";
-  const r = await fetch("/api/thu-mail", { method: "POST" });
-  const d = await r.json().catch(() => ({}));
-  bao.textContent = d.ok ? "✓ Đã gửi — kiểm hộp thư." : "✗ Gửi thất bại — kiểm cấu hình/API key.";
-  setTimeout(() => bao.textContent = "", 5000);
 });
 
 // ── Tự dò bản mới → popup ──────────────────────────────────────────────
@@ -466,7 +2110,8 @@ $("#cn-capnhat").addEventListener("click", async () => {
 });
 doKiemTraCapNhat();
 
-tai();
+apDungTab();
+nhip();
 datLamMoi();
 </script>
 </body>

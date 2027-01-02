@@ -4,6 +4,5 @@
   "_handle": "Tên tài khoản Viber của bạn (dùng khi @tag). Để trống = tự dò.",
   "ten_goi": ["Tên của bạn", "biệt danh"],
   "_ten_goi": "Cách mọi người hay gọi tên bạn trong Viber. Bỏ trống nếu chủ yếu bị @tag.",
-  "so_ngay": 14,
-  "diem_toi_thieu": 6
+  "so_ngay": 14
 }

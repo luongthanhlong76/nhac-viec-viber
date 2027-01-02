@@ -1,0 +1,17 @@
+# Dữ liệu cá nhân & runtime — KHÔNG commit, KHÔNG đóng gói
+.venv/
+__pycache__/
+*.pyc
+db.sqlite
+*.sqlite
+.model
+bin/viberdb
+bin/viberdb.exe
+*.zip
+canh-bao.jsonl
+cau-hinh.json
+.email-mat-khau
+nhat-ky-*.log
+khoa_noblex.py
+khoa-cong.txt
+ai_cau_hinh.json

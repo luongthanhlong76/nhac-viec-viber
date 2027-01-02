@@ -11,6 +11,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import tim_kiem
 from chung import chay_json
 
 DB = Path(__file__).resolve().parent / "db.sqlite"
@@ -88,15 +89,18 @@ def nap_danh_sach_chat(con: sqlite3.Connection) -> int:
 
 
 def _chen_tin(con: sqlite3.Connection, e: dict) -> None:
+    # Bản không dấu để tìm kiếm (gõ 'hop dong' khớp 'Hợp Đồng').
+    no_dau = tim_kiem.bo_dau((e.get("text") or "") + " " + (e.get("sender") or ""))
     con.execute(
         "INSERT OR IGNORE INTO tin(token,chat_id,ts,thoi_gian,gui_di,nguoi_gui,"
         "nguoi_gui_id,sdt,loai,noi_dung,tra_loi_cho,tra_loi_text,ten_file,da_sua,"
-        "chuyen_tiep,con_tro) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "chuyen_tiep,con_tro,no_dau) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (e.get("token"), e.get("chat_id"), e.get("ts"), e.get("time"),
          1 if e.get("outgoing") else 0, e.get("sender"), e.get("sender_id"),
          e.get("sender_phone"), e.get("type"), e.get("text"), e.get("reply_to"),
          e.get("reply_text"), e.get("file_name"),
-         1 if e.get("edited") else 0, 1 if e.get("forwarded") else 0, e.get("cursor")),
+         1 if e.get("edited") else 0, 1 if e.get("forwarded") else 0,
+         e.get("cursor"), no_dau),
     )
 
 
@@ -128,6 +132,8 @@ def nap_tin(con: sqlite3.Connection) -> int:
 
 def main() -> int:
     con = mo_db()
+    # Đảm bảo cột no_dau + chỉ mục tìm kiếm có trước khi chèn tin (tin mới có sẵn bản không dấu).
+    tim_kiem.dam_bao(con)
     print("1) Cập nhật danh sách chat…")
     sc = nap_danh_sach_chat(con)
     print(f"   {sc} chat.")
